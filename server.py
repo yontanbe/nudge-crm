@@ -1928,7 +1928,7 @@ def list_reports(kind, limit=30):
 
 def notify(title, text):
     try:  # a notification must never hold up or break a report
-        subprocess.run(["osascript", "-e", f'display notification {json.dumps(text)} with title {json.dumps(title)}'], capture_output=True, timeout=15)
+        subprocess.run(["osascript", "-e", f'display notification {json.dumps(text, ensure_ascii=False)} with title {json.dumps(title, ensure_ascii=False)}'], capture_output=True, timeout=15)
     except Exception:
         pass
 

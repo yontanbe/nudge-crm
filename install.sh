@@ -8,6 +8,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 YES=0; MINIMAL=0
 for a in "$@"; do case "$a" in --yes) YES=1;; --minimal) MINIMAL=1;; esac; done
 ask() { [[ $MINIMAL == 1 ]] && return 1; [[ $YES == 1 ]] && return 0; read -r -p "$1 [y/N] " r; [[ "$r" =~ ^[Yyכ] ]]; }
+xe() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }  # XML-escape a path before it goes into a plist
 say() { printf "\n\033[1;32m▸ %s\033[0m\n" "$1"; }
 warn() { printf "\033[1;33m⚠ %s\033[0m\n" "$1"; }
 
@@ -58,12 +59,13 @@ chmod +x "$DIR/watchdog.sh" "$DIR/open-crm.sh" "$DIR/Stop CRM.command" "$DIR/uni
 # 5. Always on: watchdog every minute (+ start at login), and the linked-device service
 say "מגדיר הפעלה אוטומטית עם המחשב"
 LA="$HOME/Library/LaunchAgents"; mkdir -p "$LA"; UIDN="$(id -u)"
+DIRX="$(xe "$DIR")"; NODEX="$(xe "${NODE:-}")"
 cat > "$LA/com.whatsapp-crm.autostart.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.whatsapp-crm.autostart</string>
-  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$DIR/watchdog.sh</string></array>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$DIRX/watchdog.sh</string></array>
   <key>RunAtLoad</key><true/><key>StartInterval</key><integer>60</integer>
 </dict></plist>
 EOF
@@ -75,10 +77,10 @@ cat > "$LA/com.whatsapp-crm.bridge.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.whatsapp-crm.bridge</string>
-  <key>ProgramArguments</key><array><string>$NODE</string><string>$DIR/bridge/index.mjs</string></array>
-  <key>WorkingDirectory</key><string>$DIR/bridge</string>
+  <key>ProgramArguments</key><array><string>$NODEX</string><string>$DIRX/bridge/index.mjs</string></array>
+  <key>WorkingDirectory</key><string>$DIRX/bridge</string>
   <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>10</integer>
-  <key>StandardOutPath</key><string>$DIR/data/linked/bridge.log</string><key>StandardErrorPath</key><string>$DIR/data/linked/bridge.log</string>
+  <key>StandardOutPath</key><string>$DIRX/data/linked/bridge.log</string><key>StandardErrorPath</key><string>$DIRX/data/linked/bridge.log</string>
 </dict></plist>
 EOF
 launchctl bootout "gui/$UIDN/com.whatsapp-crm.bridge" 2>/dev/null || true
