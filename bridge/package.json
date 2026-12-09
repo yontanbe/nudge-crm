@@ -1,0 +1,11 @@
+{
+  "name": "wa-crm-bridge",
+  "private": true,
+  "type": "module",
+  "description": "WhatsApp CRM linked-device bridge (local only)",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.1.1",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4"
+  }
+}

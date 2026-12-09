@@ -1,0 +1,9 @@
+# private data and credentials, never commit
+data/
+models/
+*.app/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.damaged-*

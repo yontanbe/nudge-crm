@@ -1,0 +1,27 @@
+WhatsApp CRM for Mac | סקירה כללית
+
+English
+WhatsApp CRM turns conversations into a personal workspace for follow-ups,
+tasks, clients and projects. Open HOW-TO-USE.txt for installation and first use.
+
+Language: the interface is Hebrew, with right-to-left navigation. You can
+read and write English messages. There is no English interface switch.
+
+The CRM runs on your Mac. It can read from WhatsApp Desktop or from the
+optional linked-device connection. Desktop and Web let you prepare replies
+for manual sending. A linked device can send directly after confirmation.
+Optional AI features send the conversations and context you select to Claude.
+AI is off by default. The data/ folder contains private records and credentials.
+
+עברית
+WhatsApp CRM מרכז שיחות, משימות, לקוחות ופרויקטים על ה-Mac שלך.
+הוראות ההתקנה והשימוש נמצאות בקובץ HOW-TO-USE.txt.
+
+הממשק בעברית ומוצג מימין לשמאל. אפשר לקרוא ולכתוב הודעות באנגלית.
+אין כרגע אפשרות להחליף את שפת הממשק לאנגלית.
+
+המערכת קוראת שיחות מיישום WhatsApp Desktop או ממכשיר מקושר.
+ביישום המחשב ובוואטסאפ ווב אפשר להכין תשובה ולשלוח אותה ידנית.
+מכשיר מקושר מאפשר שליחה ישירה לאחר אישור. תכונות ה-AI כבויות כברירת
+מחדל. הפעלתן מאפשרת לשלוח ל-Claude את השיחות וההקשר שבחרת.
+התיקייה data/ מכילה רשומות פרטיות ופרטי גישה.

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mazkir | מזכיר: CRM פרטי מעל הוואטסאפ שלך</title>
+<meta name="description" content="Mazkir is a private CRM on top of your WhatsApp. Follow ups, tasks, clients and projects, all on your Mac. Open source. Hebrew and English. | מזכיר: CRM פרטי מעל וואטסאפ, הכול נשאר במחשב שלך.">
+<meta property="og:title" content="Mazkir | מזכיר">
+<meta property="og:description" content="A private CRM on top of your WhatsApp. Everything stays on your Mac. Open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yontanbe.github.io/mazkir/">
+<meta name="theme-color" content="#0e1330">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e1330'/%3E%3Cpath d='M14 18a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9a6 6 0 0 1-6-6z' fill='%23bff3d8'/%3E%3Cpath d='M23 27l6 6 12-12' fill='none' stroke='%230e1330' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0e1330; --ink-2:#181f4a; --ink-3:#252d63;
+  --paper:#f3f5fb; --white:#ffffff;
+  --mint:#bff3d8; --mint-deep:#1f9d63;
+  --sun:#ffd23f; --cobalt:#4b5cff;
+  --text:#14183a; --muted:#59608a; --line:#dde1f0;
+  --on-ink:#eef0ff; --on-ink-muted:#a9b0d8;
+  --display:"Rubik","Heebo",system-ui,sans-serif;
+  --body:"Heebo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --wrap:1160px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;background:var(--paper);color:var(--text);font:400 17px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+html[lang=he] .en{display:none!important}
+html[lang=en] .he{display:none!important}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:24px}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+p{margin:0}
+
+/* top bar */
+.bar{position:absolute;inset-inline:0;top:0;z-index:5}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;padding-block:20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--on-ink);font:800 22px/1 var(--display)}
+.brand svg{width:34px;height:34px}
+.bar-actions{display:flex;gap:10px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid rgba(238,240,255,.35);color:var(--on-ink);background:transparent;border-radius:999px;padding:8px 16px;font:500 15px/1 var(--body);text-decoration:none;cursor:pointer}
+.pill:hover{background:rgba(238,240,255,.1)}
+
+/* hero */
+.hero{background:var(--ink);color:var(--on-ink);padding:120px 0 96px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(900px 500px at 85% 10%,rgba(75,92,255,.35),transparent 60%),
+  radial-gradient(700px 400px at 5% 95%,rgba(31,157,99,.22),transparent 60%);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.bubble{position:relative;background:var(--mint);color:var(--ink);border-radius:28px;padding:34px 38px 46px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55)}
+.bubble::after{content:"";position:absolute;top:0;inset-inline-start:-16px;width:20px;height:26px;background:var(--mint);clip-path:polygon(100% 0,0 0,100% 100%)}
+html[dir=rtl] .bubble::after{clip-path:polygon(0 0,100% 0,0 100%)}
+.bubble h1{font-weight:800;font-size:clamp(34px,5vw,60px);line-height:1.08}
+.bubble .stamp{position:absolute;inset-inline-end:22px;bottom:12px;display:flex;align-items:center;gap:6px;font:500 13px/1 var(--body);color:#2d6b52}
+.bubble .stamp svg{width:20px;height:12px}
+.lead{margin-top:30px;font-size:19px;color:var(--on-ink-muted);max-width:34em}
+.cta{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:15px 24px;font:700 17px/1 var(--display);text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn-sun{background:var(--sun);color:var(--ink)}
+.btn-sun:hover{background:#ffdc5f}
+.btn-ghost{border-color:rgba(238,240,255,.4);color:var(--on-ink)}
+.btn-ghost:hover{background:rgba(238,240,255,.1)}
+.btn svg{width:20px;height:20px}
+.meta{margin-top:22px;color:var(--on-ink-muted);font-size:15px}
+
+/* demo */
+.demo{background:var(--ink-2);border:1px solid rgba(238,240,255,.12);border-radius:26px;padding:22px;display:grid;gap:18px}
+.demo-head{display:flex;justify-content:space-between;font:500 14px/1 var(--body);color:var(--on-ink-muted)}
+.chat{display:grid;gap:10px}
+.msg{max-width:88%;padding:11px 15px;border-radius:16px;background:var(--ink-3);color:var(--on-ink);font-size:16px;line-height:1.45;opacity:0;animation:pop .5s ease both}
+.msg b{display:block;font:700 13px/1.2 var(--display);color:var(--mint);margin-bottom:3px}
+.msg.m1{animation-delay:.6s}.msg.m2{animation-delay:2.6s}.msg.m3{animation-delay:4.6s}
+.tasks{border-top:1px dashed rgba(238,240,255,.22);padding-top:16px;display:grid;gap:10px}
+.tasks h3{font:700 15px/1 var(--display);color:var(--on-ink-muted)}
+.task{display:flex;align-items:center;gap:12px;background:var(--on-ink);color:var(--ink);border-radius:14px;padding:12px 14px;font-weight:500;font-size:16px;line-height:1.35;opacity:0;animation:slot .6s cubic-bezier(.2,.9,.3,1.2) both}
+.task i{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--ink-3);display:grid;place-items:center}
+.task small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.task.t1{animation-delay:1.7s}.task.t2{animation-delay:3.7s}
+.skip{color:var(--on-ink-muted);font-size:14px;opacity:0;animation:pop .5s ease 5.6s both}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes slot{0%{opacity:0;transform:translateY(-14px) scale(.96)}100%{opacity:1;transform:none}}
+
+/* sections */
+section{padding:96px 0}
+.split{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start}
+.sticky{position:sticky;top:32px}
+h2{font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1.12}
+.sub{margin-top:16px;color:var(--muted);max-width:30em}
+.features{list-style:none;margin:0;padding:0}
+.features li{padding:26px 0;border-top:1.5px solid var(--line);display:grid;grid-template-columns:44px 1fr;gap:18px}
+.features li:last-child{border-bottom:1.5px solid var(--line)}
+.features svg{width:40px;height:40px;color:var(--cobalt)}
+.features h3{font-size:22px;font-weight:700}
+.features p{margin-top:6px;color:var(--muted);max-width:36em}
+
+/* kanban mock */
+.board{margin-top:56px;background:var(--white);border:1.5px solid var(--line);border-radius:22px;padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.col h4{font:700 15px/1 var(--display);margin:0 0 12px;display:flex;justify-content:space-between;color:var(--muted)}
+.card{background:var(--paper);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:15px;line-height:1.4;border-inline-start:5px solid var(--cobalt)}
+.card small{display:block;color:var(--muted)}
+.col:nth-child(2) .card{border-inline-start-color:var(--sun)}
+.col:nth-child(3) .card{border-inline-start-color:var(--mint-deep)}
+
+/* privacy */
+.dark{background:var(--ink);color:var(--on-ink)}
+.dark .sub{color:var(--on-ink-muted)}
+.never{margin-top:48px;display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1.5px solid rgba(238,240,255,.18)}
+.never>div{padding:26px 0;border-bottom:1.5px solid rgba(238,240,255,.18);display:flex;gap:16px;align-items:flex-start}
+.never>div:nth-child(odd){padding-inline-end:36px}
+.never>div:nth-child(even){padding-inline-start:36px;border-inline-start:1.5px solid rgba(238,240,255,.18)}
+.never>div>div{flex:1;min-width:0}
+.never svg{flex:none;width:30px;height:30px;color:var(--sun);margin-top:2px}
+.never h3{font-size:20px;font-weight:700}
+.never p{margin-top:4px;color:var(--on-ink-muted);font-size:16px}
+.big{font:800 clamp(40px,7vw,84px)/1.02 var(--display);max-width:12em}
+
+/* connect table */
+.tablewrap{margin-top:40px;overflow-x:auto;border:1.5px solid var(--line);border-radius:20px;background:var(--white)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:16px}
+th,td{padding:16px 20px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 16px/1.3 var(--display);background:#eaedfa}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;font-family:var(--display)}
+.yes{color:var(--mint-deep);font-weight:700}
+.no{color:var(--muted)}
+.note{margin-top:18px;color:var(--muted);font-size:15px;max-width:48em}
+
+/* install */
+.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:22px;counter-reset:s}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);gap:20px}
+.steps>li::before{content:counter(s);width:52px;height:52px;border-radius:16px;background:var(--ink);color:var(--sun);display:grid;place-items:center;font:800 24px/1 var(--display)}
+.steps h3{font-size:22px;font-weight:700;padding-top:2px}
+.steps p{color:var(--muted);margin-top:4px}
+.code{margin-top:12px;position:relative;direction:ltr;text-align:left;background:var(--ink);color:#d8dcff;border-radius:14px;padding:16px 64px 16px 20px;font:500 15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.copy{position:absolute;top:10px;right:10px;background:var(--ink-3);color:var(--on-ink);border:0;border-radius:9px;padding:7px 12px;font:500 13px/1 var(--body);cursor:pointer}
+.copy:hover{background:var(--cobalt)}
+.reqs{margin-top:40px;display:flex;flex-wrap:wrap;gap:10px}
+.reqs span{background:var(--white);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:15px}
+
+footer{background:var(--ink);color:var(--on-ink-muted);padding:48px 0;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+footer a{color:var(--on-ink)}
+footer p{max-width:46em}
+
+@media (max-width:900px){
+  .hero{padding:104px 0 64px}
+  .hero .wrap,.split{grid-template-columns:1fr;gap:40px}
+  .sticky{position:static}
+  section{padding:68px 0}
+  .never{grid-template-columns:1fr}
+  .never>div:nth-child(odd),.never>div:nth-child(even){padding-inline:0;border-inline-start:0}
+  .board{grid-template-columns:1fr}
+  .bubble{padding:28px 26px 44px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .msg,.task,.skip{animation:none;opacity:1}
+}
+</style>
+</head>
+<body>
+
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#top" aria-label="Mazkir">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#bff3d8"/><path d="M14 18a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9a6 6 0 0 1-6-6z" fill="#0e1330"/><path d="M23 27l6 6 12-12" fill="none" stroke="#bff3d8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="he">מזכיר</span><span class="en">Mazkir</span>
+  </a>
+  <div class="bar-actions">
+    <button class="pill" id="lang" type="button" aria-label="Switch language"><span class="he">English</span><span class="en">עברית</span></button>
+    <a class="pill" href="https://github.com/yontanbe/mazkir">GitHub</a>
+  </div>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+  <div>
+    <div class="bubble">
+      <h1>
+        <span class="he">כל מי שמחכה לך בוואטסאפ, במקום אחד.</span>
+        <span class="en">Everyone waiting on you in WhatsApp, in one place.</span>
+      </h1>
+      <span class="stamp" aria-hidden="true">17:23
+        <svg viewBox="0 0 20 12" fill="none" stroke="#1f9d63" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.5l3.5 3.5L11 2"/><path d="M8 9l1 1L18 2"/></svg>
+      </span>
+    </div>
+    <p class="lead">
+      <span class="he">מזכיר הופך את השיחות שלך למשימות, לקוחות ופרויקטים. הוא קורא ושולח, לא מוחק כלום, וכל המידע נשאר על ה-Mac שלך.</span>
+      <span class="en">Mazkir turns your chats into tasks, clients and projects. It reads and sends. It never deletes anything, and all your data stays on your Mac.</span>
+    </p>
+    <div class="cta">
+      <a class="btn btn-sun" href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+        <span class="he">התקנה ב-5 דקות</span><span class="en">Install in 5 minutes</span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/yontanbe/mazkir">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span class="he">הקוד ב-GitHub</span><span class="en">Source on GitHub</span>
+      </a>
+    </div>
+    <p class="meta"><span class="he">חינם, קוד פתוח, ל-macOS.</span><span class="en">Free, open source, for macOS.</span></p>
+  </div>
+
+  <div class="demo" aria-label="Demo">
+    <div class="demo-head">
+      <span class="he">וואטסאפ</span><span class="en">WhatsApp</span>
+      <span class="he">מזכיר מסדר</span><span class="en">Mazkir sorts it</span>
+    </div>
+    <div class="chat">
+      <div class="msg m1"><b><span class="he">דנה</span><span class="en">Dana</span></b>
+        <span class="he">אפשר הצעת מחיר עד יום חמישי?</span><span class="en">Can I get a quote by Thursday?</span></div>
+      <div class="msg m2"><b><span class="he">אבי</span><span class="en">Avi</span></b>
+        <span class="he">שכחנו להעביר את החוזה החתום, תשלח לי שוב?</span><span class="en">Please resend the signed contract.</span></div>
+      <div class="msg m3"><b><span class="he">רוני</span><span class="en">Roni</span></b>
+        <span class="he">תודה רבה! 🙏</span><span class="en">Thanks a lot! 🙏</span></div>
+    </div>
+    <div class="tasks">
+      <h3><span class="he">מחכים לך</span><span class="en">Waiting for you</span></h3>
+      <div class="task t1"><i></i><div><span class="he">לשלוח הצעת מחיר לדנה</span><span class="en">Send Dana a quote</span><small><span class="he">עד יום חמישי</span><span class="en">By Thursday</span></small></div></div>
+      <div class="task t2"><i></i><div><span class="he">לשלוח שוב את החוזה לאבי</span><span class="en">Resend the contract to Avi</span><small><span class="he">מהשיחה עם אבי</span><span class="en">From the chat with Avi</span></small></div></div>
+      <p class="skip"><span class="he">״תודה״ לא נחשב. אין מה לענות, אז היא לא ברשימה.</span><span class="en">A thank you needs no reply, so it stays off the list.</span></p>
+    </div>
+  </div>
+</div></div>
+
+<section id="features"><div class="wrap">
+  <div class="split">
+    <div class="sticky">
+      <h2><span class="he">מה יש בפנים</span><span class="en">What is inside</span></h2>
+      <p class="sub"><span class="he">שש יכולות שמחליפות את הגלילה האינסופית בין שיחות וקבוצות.</span><span class="en">Six things that replace endless scrolling through chats and groups.</span></p>
+    </div>
+    <ul class="features">
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14"/><path d="M20 11v9l6 4"/></svg>
+        <div><h3><span class="he">ממתינים לך</span><span class="en">Waiting for you</span></h3>
+        <p><span class="he">רק שיחות שהצד השני כתב בהן אחרון ומחכה לתשובה. תודה, סבבה ואימוג׳י לא נספרים. ענית, והשיחה יוצאת מהרשימה.</span><span class="en">Only chats where the other side wrote last and expects an answer. Thanks, ok and emoji do not count. Once you reply, the chat leaves the list.</span></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="28" height="28" rx="7"/><path d="M13 20l5 5 9-10"/></svg>
+        <div><h3><span class="he">משימות מכל השיחות</span><span class="en">Tasks from every chat</span></h3>
+        <p><span class="he">נאספות לבד מהשיחות, הקבוצות והפרויקטים. משימה נסגרת רק כשהשיחה מראה שבוצעה, ומשימה שהסרת לא חוזרת.</span><span class="en">Collected on their own from chats, groups and projects. A task closes only when the chat shows it was done, and a task you removed never comes back.</span></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="8" height="26" rx="2.5"/><rect x="16" y="7" width="8" height="17" rx="2.5"/><rect x="27" y="7" width="8" height="21" rx="2.5"/></svg>
+        <div><h3><span class="he">לקוחות ופרויקטים</span><span class="en">Clients and projects</span></h3>
+        <p><span class="he">לוח קנבן עם גרירה בין שלבים. פרויקט אחד מאגד כמה אנשים וקבוצות, עם תפקידים, זיכרון וציר זמן.</span><span class="en">A kanban board you drag between stages. One project groups several people and groups, with roles, memory and a timeline.</span></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 29l4-4 18-18 4 4-18 18-6 2z"/><path d="M25 11l4 4"/></svg>
+        <div><h3><span class="he">טיוטות בסגנון שלך</span><span class="en">Drafts in your voice</span></h3>
+        <p><span class="he">Claude מכין טיוטת תשובה. שום דבר לא יוצא עד שאתה לוחץ שלח.</span><span class="en">Claude prepares a draft reply. Nothing goes out until you press send.</span></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 33V20m9 13V8m9 25V15m9 18V24"/></svg>
+        <div><h3><span class="he">דוחות וניתוח נתונים</span><span class="en">Reports and analytics</span></h3>
+        <p><span class="he">דוח תחילת וסוף יום ושבוע בשעות שתבחר, זמני תגובה ומפת חום של שעות הפעילות שלך.</span><span class="en">Start and end of day and week reports at the hours you pick, response times and a heat map of when you are busiest.</span></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="30" height="22" rx="5"/><circle cx="15" cy="18" r="3"/><path d="M5 28l9-7 7 6 5-4 9 6"/></svg>
+        <div><h3><span class="he">פיד תמונות</span><span class="en">Photo feed</span></h3>
+        <p><span class="he">כל התמונות והסרטונים מהקבוצות שבחרת במקום אחד, עם תגובה שנשלחת ישר לקבוצה.</span><span class="en">All photos and videos from the groups you choose in one place, with replies that go straight to the group.</span></p></div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="board" role="img" aria-label="Kanban board">
+    <div class="col"><h4><span class="he">ליד חדש</span><span class="en">New lead</span><span>2</span></h4>
+      <div class="card"><span class="he">מסעדת הים</span><span class="en">Harbor Cafe</span><small><span class="he">שאלו על מחיר</span><span class="en">Asked about pricing</span></small></div>
+      <div class="card"><span class="he">סטודיו נועה</span><span class="en">Studio Noa</span><small><span class="he">מחכה לשיחה</span><span class="en">Wants a call</span></small></div></div>
+    <div class="col"><h4><span class="he">הצעה נשלחה</span><span class="en">Quote sent</span><span>1</span></h4>
+      <div class="card"><span class="he">דנה, חנות אונליין</span><span class="en">Dana, online shop</span><small><span class="he">עד יום חמישי</span><span class="en">Due Thursday</span></small></div></div>
+    <div class="col"><h4><span class="he">סגור</span><span class="en">Won</span><span>1</span></h4>
+      <div class="card"><span class="he">אבי, ייעוץ חודשי</span><span class="en">Avi, monthly retainer</span><small><span class="he">חוזה חתום</span><span class="en">Contract signed</span></small></div></div>
+  </div>
+</div></section>
+
+<section class="dark" id="privacy"><div class="wrap">
+  <h2 class="big"><span class="he">קוראת ושולחת. זה הכול.</span><span class="en">It reads and it sends. That is all.</span></h2>
+  <p class="sub"><span class="he">מזכיר נבנה סביב דבר אחד: שתוכל לסמוך עליו עם השיחות שלך.</span><span class="en">Mazkir is built around one idea: you can trust it with your chats.</span></p>
+  <div class="never">
+    <div>
+      <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h18M12 9V6h6v3M9 9l1 15h10l1-15"/></svg>
+      <div><h3><span class="he">לא מוחק, לא מארכב, לא עוזב</span><span class="en">Never deletes, archives or leaves</span></h3>
+      <p><span class="he">כל פעולה כזו חסומה בקוד. מסד הנתונים של וואטסאפ נפתח לקריאה בלבד.</span><span class="en">Every such action is blocked in code. WhatsApp's database opens read only.</span></p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l21-10-8 21-3-9z"/></svg>
+      <div><h3><span class="he">לא שולח בלי הלחיצה שלך</span><span class="en">Never sends without your click</span></h3>
+      <p><span class="he">כל הודעה עוברת אישור אצלך במסך, עם הנמען בחלון האישור.</span><span class="en">Every message waits for your confirmation, with the recipient shown.</span></p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="20" height="13" rx="3"/><path d="M10 13V9a5 5 0 0 1 10 0v4"/></svg>
+      <div><h3><span class="he">AI כבוי עד שתפעיל אותו</span><span class="en">AI is off until you turn it on</span></h3>
+      <p><span class="he">אתה בוחר לאילו שיחות Claude יכול להסתכל. תמלול הקלטות רץ מקומית.</span><span class="en">You choose which chats Claude may see. Voice transcription runs locally.</span></p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="22" height="15" rx="3"/><path d="M11 26h8M15 21v5"/></svg>
+      <div><h3><span class="he">לא יוצא מה-Mac</span><span class="en">Never leaves your Mac</span></h3>
+      <p><span class="he">השרת מאזין רק ל-127.0.0.1, עם מפתח כניסה חד פעמי ועוגיית אבטחה.</span><span class="en">The server listens on 127.0.0.1 only, with a one time sign in key and a secure cookie.</span></p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="connect"><div class="wrap">
+  <h2><span class="he">שלוש דרכים להתחבר</span><span class="en">Three ways to connect</span></h2>
+  <p class="sub"><span class="he">בלי אפליקציית וואטסאפ במחשב? מכשיר מקושר עובד לבד.</span><span class="en">No WhatsApp app on your computer? A linked device works on its own.</span></p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th></th>
+        <th><span class="he">קורא הודעות</span><span class="en">Reads messages</span></th>
+        <th><span class="he">שולח</span><span class="en">Sends</span></th>
+        <th><span class="he">צריך</span><span class="en">Needs</span></th>
+      </tr></thead>
+      <tbody>
+        <tr><td><span class="he">אפליקציית המחשב</span><span class="en">WhatsApp Desktop</span></td>
+          <td class="yes"><span class="he">כל ההיסטוריה</span><span class="en">Full history</span></td>
+          <td class="no"><span class="he">מכין את הטקסט, אתה לוחץ Enter</span><span class="en">Prepares the text, you press Enter</span></td>
+          <td>WhatsApp Desktop</td></tr>
+        <tr><td><span class="he">וואטסאפ ווב</span><span class="en">WhatsApp Web</span></td>
+          <td class="no"><span class="he">הקריאה מהמחשב או ממכשיר מקושר</span><span class="en">Reading comes from the other two</span></td>
+          <td class="no"><span class="he">נפתח בדפדפן, אתה לוחץ שלח</span><span class="en">Opens in the browser, you press send</span></td>
+          <td><span class="he">דפדפן</span><span class="en">A browser</span></td></tr>
+        <tr><td><span class="he">מכשיר מקושר</span><span class="en">Linked device</span></td>
+          <td class="yes"><span class="he">בזמן אמת, גם בלי אפליקציית מחשב</span><span class="en">Real time, no desktop app needed</span></td>
+          <td class="yes"><span class="he">שולח מיד אחרי אישור</span><span class="en">Sends right after you confirm</span></td>
+          <td><span class="he">סריקת QR, Node.js 22.13+</span><span class="en">QR scan, Node.js 22.13+</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><span class="he">מכשיר מקושר משתמש בפרוטוקול לא רשמי של וואטסאפ ווב, ויש סיכון ש-WhatsApp תחסום מספר. כדאי להבין את זה לפני שמחברים.</span><span class="en">A linked device uses an unofficial WhatsApp Web protocol, so WhatsApp could block a number. Understand that risk before you connect.</span></p>
+</div></section>
+
+<section id="install" style="background:var(--white)"><div class="wrap">
+  <h2><span class="he">התקנה</span><span class="en">Install</span></h2>
+  <p class="sub"><span class="he">שלושה צעדים ב-Terminal. ההתקנה שואלת לפני כל הורדה אופציונלית.</span><span class="en">Three steps in Terminal. The installer asks before any optional download.</span></p>
+  <ol class="steps">
+    <li><div>
+      <h3><span class="he">הורד לתיקייה קבועה</span><span class="en">Download to a permanent folder</span></h3>
+      <p><span class="he">לא לשולחן העבודה ולא להורדות, כי המערכת רצה משם גם אחרי הפעלה מחדש.</span><span class="en">Not the Desktop or Downloads, because Mazkir keeps running from there after restarts.</span></p>
+      <div class="code" data-code>git clone https://github.com/yontanbe/mazkir.git ~/Applications/mazkir
+cd ~/Applications/mazkir<button class="copy" type="button"><span class="he">העתק</span><span class="en">Copy</span></button></div>
+    </div></li>
+    <li><div>
+      <h3><span class="he">הרץ את המתקין</span><span class="en">Run the installer</span></h3>
+      <p><span class="he">בסיסי עם אפליקציית המחשב, או מלא עם מכשיר מקושר ותמלול.</span><span class="en">Minimal with the desktop app, or full with a linked device and transcription.</span></p>
+      <div class="code" data-code># basic
+./install.sh --minimal
+
+# full
+./install.sh<button class="copy" type="button"><span class="he">העתק</span><span class="en">Copy</span></button></div>
+    </div></li>
+    <li><div>
+      <h3><span class="he">אשר ופתח</span><span class="en">Allow and open</span></h3>
+      <p><span class="he">כש-macOS שואל על גישה לנתוני אפליקציות אחרות, לחץ Allow. מכאן פותחים תמיד דרך WhatsApp CRM.app שנוצרת בתיקייה.</span><span class="en">When macOS asks about data from other apps, press Allow. From then on, always open it through the WhatsApp CRM.app that the installer creates in the folder.</span></p>
+    </div></li>
+  </ol>
+  <div class="reqs">
+    <span>macOS</span><span>Python 3</span>
+    <span><span class="he">WhatsApp Desktop או מכשיר מקושר</span><span class="en">WhatsApp Desktop or a linked device</span></span>
+    <span><span class="he">מומלץ: Claude Code</span><span class="en">Recommended: Claude Code</span></span>
+  </div>
+  <p class="note"><span class="he">הממשק כרגע בעברית, מימין לשמאל. אפשר לקרוא ולכתוב הודעות בכל שפה.</span><span class="en">The interface is in Hebrew for now, right to left. You can read and write messages in any language.</span></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><span class="he">קוד פתוח ברישיון MIT. הפרויקט עצמאי ואינו קשור ל-WhatsApp או ל-Meta.</span><span class="en">Open source under the MIT license. An independent project, not affiliated with WhatsApp or Meta.</span></p>
+  <p><a href="https://github.com/yontanbe/mazkir">github.com/yontanbe/mazkir</a></p>
+</div></footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  function set(l){root.lang=l;root.dir=l==='he'?'rtl':'ltr';try{localStorage.setItem('mazkir-lang',l)}catch(e){}}
+  var q=new URLSearchParams(location.search).get('lang'),saved=null;
+  try{saved=localStorage.getItem('mazkir-lang')}catch(e){}
+  var start=q||saved||((navigator.language||'he').toLowerCase().indexOf('he')===0?'he':'en');
+  set(start==='en'?'en':'he');
+  document.getElementById('lang').addEventListener('click',function(){set(root.lang==='he'?'en':'he')});
+  document.querySelectorAll('[data-code]').forEach(function(box){
+    var btn=box.querySelector('.copy');
+    btn.addEventListener('click',function(){
+      var text=Array.prototype.map.call(box.childNodes,function(n){return n===btn?'':n.textContent}).join('').split('\n').filter(function(l){return l.trim()&&l.trim()[0]!=='#'}).join('\n');
+      var done=function(){var old=btn.innerHTML;btn.textContent=root.lang==='he'?'הועתק':'Copied';setTimeout(function(){btn.innerHTML=old},1400)};
+      if(navigator.clipboard){navigator.clipboard.writeText(text).then(done,done)}else{done()}
+    });
+  });
+})();
+</script>
+</body>
+</html>

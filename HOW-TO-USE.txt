@@ -1,0 +1,68 @@
+WhatsApp CRM | Install and use | התקנה ושימוש
+
+ENGLISH
+
+Install on a Mac
+1. Double-click the ZIP in Finder. Move the extracted WhatsApp CRM folder
+   to a permanent location in your home folder before installing.
+2. For the simplest setup, sign in to WhatsApp Desktop. Open Terminal and
+   run “python3 --version”. If Python 3 is missing, run “xcode-select --install”,
+   finish the macOS installation and check the version again.
+3. In Terminal, type cd followed by a space, drag the extracted folder into
+   the window, then press Return. Run ONE of these commands:
+     ./install.sh --minimal   Desktop only, skips optional downloads
+     ./install.sh             Interactive setup, including linked-device option
+   For linked-device use, install Node.js 22.13+ with npm first. In the
+   interactive installer, answer y to “מכשיר מקושר”. Voice transcription is
+   optional and its model download is about 1.6 GB.
+4. The installer builds WhatsApp CRM.app and opens the CRM in your browser.
+   If macOS asks for permission to read WhatsApp Desktop data, choose Allow.
+   For a linked device, open חיבורים (Connections) and scan the QR code
+   from WhatsApp on your phone under Linked Devices → Link a Device.
+   This optional integration uses an unofficial WhatsApp protocol.
+
+First use
+• Open חיבורים (Connections) to check the reading source and sending channel.
+  Open שיחות (Chats) and look for a recent conversation you recognize.
+• Open משימות (Tasks) to add a follow-up or mark one done. Use לקוחות ולידים
+  (Clients and Leads) or פרויקטים (Projects) to link related chats to a record.
+• To reply, open a chat, type your message and check the recipient in the
+  confirmation dialog. פתח בוואטסאפ (Open in WhatsApp) prepares the text.
+  With a linked device, אשר ושלח (Confirm and Send) authorizes direct sending.
+• For AI summaries or drafts, set up Claude Code on the Mac and open
+  חיבורים → פרטיות ו-AI (Connections → Privacy & AI). Choose the chats and
+  context you allow. Background processing and reports have separate controls.
+• Next time, double-click WhatsApp CRM.app in the installation folder.
+  A lock screen at the browser address means you should reopen via the app.
+
+עברית
+
+התקנה ב-Mac
+1. לחץ פעמיים על קובץ ה-ZIP ב-Finder. העבר את התיקייה שחולצה למיקום
+   קבוע בתיקיית הבית שלך לפני ההתקנה.
+2. למסלול הפשוט ביותר, התחבר ל-WhatsApp Desktop. פתח Terminal והרץ
+   python3 --version. אם Python 3 חסר, הרץ xcode-select --install,
+   השלם את ההתקנה ובדוק שוב את הגרסה.
+3. הקלד ב-Terminal את המילה cd ואחריה רווח, גרור את התיקייה שחולצה
+   אל החלון ולחץ Return. בחר פקודה אחת:
+     ./install.sh --minimal   להתקנה בסיסית עם WhatsApp Desktop
+     ./install.sh             להתקנה עם בחירת רכיבים, כולל מכשיר מקושר
+   למסלול המכשיר המקושר יש להתקין תחילה Node.js 22.13 ומעלה עם npm,
+   ולענות y לשאלה על התקנת מכשיר מקושר. התמלול הקולי אופציונלי והורדת
+   המודל שלו היא כ-1.6GB.
+4. המתקין יוצר את WhatsApp CRM.app ופותח את המערכת בדפדפן. אם macOS
+   מבקש הרשאת קריאה לנתוני WhatsApp Desktop, בחר Allow. במסלול המכשיר
+   המקושר, פתח ״חיבורים״ וסרוק את הקוד דרך ״מכשירים מקושרים״ ← ״קישור
+   מכשיר״ בוואטסאפ בטלפון. מסלול זה משתמש בחיבור לא רשמי לוואטסאפ.
+
+שימוש ראשון
+• ב״חיבורים״ בדוק את מקור הקריאה וערוץ השליחה. פתח את ״שיחות״ וחפש
+  שיחה עדכנית שאתה מכיר.
+• ב״משימות״ אפשר להוסיף משימת המשך ולסמן אותה כבוצעה. ב״לקוחות ולידים״
+  וב״פרויקטים״ אפשר לקשר כמה שיחות לאותה רשומה.
+• כדי לענות, פתח שיחה, כתוב הודעה ובדוק את הנמען בחלון האישור.
+  ״פתח בוואטסאפ״ מכין את הטקסט. ״אשר ושלח״ מאפשר שליחה ישירה במכשיר מקושר.
+• לסיכומים וטיוטות, הגדר Claude Code ב-Mac ופתח ״חיבורים״ ← ״פרטיות ו-AI״.
+  בחר אילו שיחות ופרטי הקשר אפשר להעביר. עיבוד ברקע ודוחות מופעלים בנפרד.
+• בפעם הבאה פתח את WhatsApp CRM.app מתיקיית ההתקנה. אם הדפדפן מציג
+  מסך נעילה, פתח שוב את המערכת דרך האפליקציה.
