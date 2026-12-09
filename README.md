@@ -1,11 +1,11 @@
 <div align="center">
 
-# Mazkir CRM | מזכיר
+# Nudge CRM | נאדג׳
 
 **A private CRM on top of your WhatsApp. Everything stays on your Mac.**
 **CRM פרטי מעל הוואטסאפ שלך. הכול נשאר על ה-Mac שלך.**
 
-[Website / אתר](https://yontanbe.github.io/mazkir-crm/) · [Install / התקנה](#install--התקנה) · [Hebrew guide / מדריך מלא בעברית](README.he.md)
+[Website / אתר](https://yontanbe.github.io/nudge-crm/) · [Install / התקנה](#install--התקנה) · [Hebrew guide / מדריך מלא בעברית](README.he.md)
 
 </div>
 
@@ -13,7 +13,7 @@
 
 ## English
 
-Mazkir (Hebrew for secretary) turns your WhatsApp chats into follow ups, tasks, clients and projects. It reads and it sends. It never deletes, archives or leaves a chat or a group.
+Nudge turns your WhatsApp chats into follow ups, tasks, clients and projects. It reads and it sends. It never deletes, archives or leaves a chat or a group.
 
 **What you get**
 
@@ -45,8 +45,8 @@ The linked device mode uses an unofficial WhatsApp Web protocol (Baileys). Whats
 Requirements: macOS, Python 3, and either WhatsApp Desktop or a linked device (Node.js 22.13+). Claude Code is recommended for summaries, drafts and reports.
 
 ```bash
-git clone https://github.com/yontanbe/mazkir-crm.git ~/Applications/mazkir-crm
-cd ~/Applications/mazkir-crm
+git clone https://github.com/yontanbe/nudge-crm.git ~/Applications/nudge-crm
+cd ~/Applications/nudge-crm
 ./install.sh --minimal   # basic, uses WhatsApp Desktop
 ./install.sh             # interactive, includes linked device and voice transcription
 ```
@@ -61,7 +61,7 @@ Tests: `python3 validate.py` (add `--ai` for AI checks).
 
 ## עברית
 
-מזכיר הופך את שיחות הוואטסאפ שלך למשימות, לקוחות ופרויקטים. הוא קורא ושולח. הוא לא מוחק, לא מארכב ולא עוזב שיחה או קבוצה.
+נאדג׳ הופך את שיחות הוואטסאפ שלך למשימות, לקוחות ופרויקטים. הוא קורא ושולח. הוא לא מוחק, לא מארכב ולא עוזב שיחה או קבוצה.
 
 **מה יש בפנים**
 
@@ -83,8 +83,8 @@ Tests: `python3 validate.py` (add `--ai` for AI checks).
 דרישות: macOS, Python 3, ואפליקציית WhatsApp Desktop או מכשיר מקושר (Node.js 22.13 ומעלה). מומלץ Claude Code.
 
 ```bash
-git clone https://github.com/yontanbe/mazkir-crm.git ~/Applications/mazkir-crm
-cd ~/Applications/mazkir-crm
+git clone https://github.com/yontanbe/nudge-crm.git ~/Applications/nudge-crm
+cd ~/Applications/nudge-crm
 ./install.sh --minimal   # בסיסי, עם WhatsApp Desktop
 ./install.sh             # עם בחירת רכיבים, כולל מכשיר מקושר ותמלול
 ```

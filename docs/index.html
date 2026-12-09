@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mazkir | מזכיר: CRM פרטי מעל הוואטסאפ שלך</title>
-<meta name="description" content="Mazkir is a private CRM on top of your WhatsApp. Follow ups, tasks, clients and projects, all on your Mac. Open source. Hebrew and English. | מזכיר: CRM פרטי מעל וואטסאפ, הכול נשאר במחשב שלך.">
-<meta property="og:title" content="Mazkir | מזכיר">
+<title>Nudge CRM | נאדג׳: CRM פרטי מעל הוואטסאפ שלך</title>
+<meta name="description" content="Nudge is a private CRM on top of your WhatsApp. Follow ups, tasks, clients and projects, all on your Mac. Open source. Hebrew and English. | נאדג׳: CRM פרטי מעל וואטסאפ, הכול נשאר במחשב שלך.">
+<meta property="og:title" content="Nudge CRM | נאדג׳">
 <meta property="og:description" content="A private CRM on top of your WhatsApp. Everything stays on your Mac. Open source.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://yontanbe.github.io/mazkir-crm/">
+<meta property="og:url" content="https://yontanbe.github.io/nudge-crm/">
 <meta name="theme-color" content="#0e1330">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e1330'/%3E%3Cpath d='M14 18a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9a6 6 0 0 1-6-6z' fill='%23bff3d8'/%3E%3Cpath d='M23 27l6 6 12-12' fill='none' stroke='%230e1330' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,6 +105,17 @@ h2{font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1.12}
 .col:nth-child(2) .card{border-inline-start-color:var(--sun)}
 .col:nth-child(3) .card{border-inline-start-color:var(--mint-deep)}
 
+
+/* all pages */
+.pages{margin-top:48px;display:grid;grid-template-columns:repeat(2,1fr);column-gap:56px}
+.pages .row{padding:22px 0;border-top:1.5px solid var(--line)}
+.pages h3{font-size:21px;font-weight:700}
+.pages p{margin-top:6px;color:var(--muted);font-size:16px;max-width:30em}
+.plain{list-style:none;margin:0;padding:0}
+.plain li{padding:18px 0;border-top:1.5px solid var(--line);color:var(--muted)}
+.plain li:last-child{border-bottom:1.5px solid var(--line)}
+.plain b{color:var(--text);font-family:var(--display);font-weight:700}
+
 /* privacy */
 .dark{background:var(--ink);color:var(--on-ink)}
 .dark .sub{color:var(--on-ink-muted)}
@@ -154,6 +165,7 @@ footer p{max-width:46em}
   .never{grid-template-columns:1fr}
   .never>div:nth-child(odd),.never>div:nth-child(even){padding-inline:0;border-inline-start:0}
   .board{grid-template-columns:1fr}
+  .pages{grid-template-columns:1fr}
   .bubble{padding:28px 26px 44px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -165,13 +177,13 @@ footer p{max-width:46em}
 <body>
 
 <header class="bar"><div class="wrap">
-  <a class="brand" href="#top" aria-label="Mazkir">
+  <a class="brand" href="#top" aria-label="Nudge CRM">
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#bff3d8"/><path d="M14 18a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H30l-10 9v-9a6 6 0 0 1-6-6z" fill="#0e1330"/><path d="M23 27l6 6 12-12" fill="none" stroke="#bff3d8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span class="he">מזכיר</span><span class="en">Mazkir</span>
+    <span class="he">נאדג׳</span><span class="en">Nudge</span>
   </a>
   <div class="bar-actions">
     <button class="pill" id="lang" type="button" aria-label="Switch language"><span class="he">English</span><span class="en">עברית</span></button>
-    <a class="pill" href="https://github.com/yontanbe/mazkir-crm">GitHub</a>
+    <a class="pill" href="https://github.com/yontanbe/nudge-crm">GitHub</a>
   </div>
 </div></header>
 
@@ -188,15 +200,15 @@ footer p{max-width:46em}
       </span>
     </div>
     <p class="lead">
-      <span class="he">מזכיר הופך את השיחות שלך למשימות, לקוחות ופרויקטים. הוא קורא ושולח, לא מוחק כלום, וכל המידע נשאר על ה-Mac שלך.</span>
-      <span class="en">Mazkir turns your chats into tasks, clients and projects. It reads and sends. It never deletes anything, and all your data stays on your Mac.</span>
+      <span class="he">נאדג׳ הופך את השיחות שלך למשימות, לקוחות ופרויקטים. הוא קורא ושולח, לא מוחק כלום, וכל המידע נשאר על ה-Mac שלך.</span>
+      <span class="en">Nudge turns your chats into tasks, clients and projects. It reads and sends. It never deletes anything, and all your data stays on your Mac.</span>
     </p>
     <div class="cta">
       <a class="btn btn-sun" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
         <span class="he">התקנה ב-5 דקות</span><span class="en">Install in 5 minutes</span>
       </a>
-      <a class="btn btn-ghost" href="https://github.com/yontanbe/mazkir-crm">
+      <a class="btn btn-ghost" href="https://github.com/yontanbe/nudge-crm">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
         <span class="he">הקוד ב-GitHub</span><span class="en">Source on GitHub</span>
       </a>
@@ -207,7 +219,7 @@ footer p{max-width:46em}
   <div class="demo" aria-label="Demo">
     <div class="demo-head">
       <span class="he">וואטסאפ</span><span class="en">WhatsApp</span>
-      <span class="he">מזכיר מסדר</span><span class="en">Mazkir sorts it</span>
+      <span class="he">נאדג׳ מסדר</span><span class="en">Nudge sorts it</span>
     </div>
     <div class="chat">
       <div class="msg m1"><b><span class="he">דנה</span><span class="en">Dana</span></b>
@@ -277,9 +289,27 @@ footer p{max-width:46em}
   </div>
 </div></section>
 
+<section id="pages" style="background:var(--white)"><div class="wrap">
+  <h2><span class="he">כל העמודים</span><span class="en">Every page</span></h2>
+  <p class="sub"><span class="he">אחד עשר עמודים, כולם על המחשב שלך.</span><span class="en">Eleven pages, all running on your computer.</span></p>
+  <div class="pages">
+    <div class="row"><h3><span class="he">בית</span><span class="en">Home</span></h3><p><span class="he">משימות דחופות, קבוצות במעקב כמו משפחה, בית ספר וגן עם ״מה חדש?״ ו״מה להגיב?״, לקוחות פעילים ומי מחכה לך.</span><span class="en">Urgent tasks, watched groups such as family, school and kindergarten with what is new and what to reply, active clients and who is waiting.</span></p></div>
+    <div class="row"><h3><span class="he">שיחות</span><span class="en">Chats</span></h3><p><span class="he">כל השיחות עם סיכום AI, היסטוריה, תמלול הודעות קוליות מקומי, טיוטת תשובה או ״שאל מה בוצע״, וסימון ״טיפלתי״.</span><span class="en">Every chat with an AI summary, history, local voice note transcription, a draft reply or an ask what was done, and a mark as handled.</span></p></div>
+    <div class="row"><h3><span class="he">משימות</span><span class="en">Tasks</span></h3><p><span class="he">נאספות מכל השיחות, הקבוצות והפרויקטים, ואפשר להוסיף משלך. ביצעתי, הסר והיסטוריה. משימה משיחה שלא זזה 14 יום עוברת ללשונית ״ישנות״ ויוצאת מדף הבית, מהמונים ומהדוחות.</span><span class="en">Collected from every chat, group and project, and you can add your own. Done, remove and history. A task from a chat idle for 14 days moves to an Old tab and leaves the home page, counters and reports.</span></p></div>
+    <div class="row"><h3><span class="he">ממתינים לך</span><span class="en">Waiting for you</span></h3><p><span class="he">שיחות מ-14 הימים האחרונים שמחכות לתשובה שלך. שיחות בנות 15 עד 30 יום עוברות ללשונית ״ממתינים ישנים״.</span><span class="en">Chats from the last 14 days that wait for your answer. Chats 15 to 30 days old move to an Old waiting tab.</span></p></div>
+    <div class="row"><h3><span class="he">רענון</span><span class="en">Refresh</span></h3><p><span class="he">אוטומטי כל 10 דקות: הודעות חדשות מסוכמות מחדש ומשימות פתוחות נבדקות מול השיחה. רענון ידני בודק הכול עם פס התקדמות. Claude סוגר רק מה שהשיחה מראה שבוצע, ואפשר להחזיר.</span><span class="en">Automatic every 10 minutes: new messages are summarized again and open tasks are rechecked against the chat. The manual refresh rechecks everything with a progress bar. Claude closes only what the chat shows was done, and you can restore it.</span></p></div>
+    <div class="row"><h3><span class="he">לקוחות, לידים ופרויקטים</span><span class="en">Clients, leads and projects</span></h3><p><span class="he">לוח קנבן, רשימה וטבלה. מילוי אוטומטי מהשיחה, מענה ישירות מהכרטיס, ופרויקט שמאגד אנשים וקבוצות עם תפקידים, זיכרון, משימות וציר זמן.</span><span class="en">Kanban, list and table views. Auto fill from the chat, replies straight from the card, and projects that group people and groups with roles, memory, tasks and a timeline.</span></p></div>
+    <div class="row"><h3><span class="he">פיד תמונות</span><span class="en">Photo feed</span></h3><p><span class="he">תמונות וסרטונים מהקבוצות שבחרת, לפי 7, 14 או 28 ימים ולפי קבוצה, עם תגובה שנשלחת לקבוצה.</span><span class="en">Photos and videos from the groups you choose, filtered by 7, 14 or 28 days and by group, with a reply that goes to the group.</span></p></div>
+    <div class="row"><h3><span class="he">דוחות</span><span class="en">Reports</span></h3><p><span class="he">תחילת יום, סוף יום, תחילת שבוע וסוף שבוע, אוטומטיים בשעות שתקבע, עם התראה.</span><span class="en">Start of day, end of day, start of week and end of week, automatic at the hours you set, with a notification.</span></p></div>
+    <div class="row"><h3><span class="he">ניתוח נתונים</span><span class="en">Analytics</span></h3><p><span class="he">הודעות ביום, מפת חום של שעות פעילות, זמן תגובה חציוני, השיחות הפעילות ביותר וצנרת לפי שלב.</span><span class="en">Messages per day, a heat map of active hours, median response time, your busiest chats and a pipeline by stage.</span></p></div>
+    <div class="row"><h3><span class="he">זיכרון</span><span class="en">Memory</span></h3><p><span class="he">מה Claude יודע עליך, על כל איש קשר, קבוצה ופרויקט, עם חיפוש ועריכה.</span><span class="en">What Claude knows about you and about each contact, group and project, with search and editing.</span></p></div>
+    <div class="row"><h3><span class="he">חיבורים</span><span class="en">Connections</span></h3><p><span class="he">מאיפה קוראים, איך שולחים, מצב המערכת וקישור מכשיר. בחלק ״פרטיות ו-AI״ בוחרים אילו שיחות Claude רואה ומה מותר לו להריץ ברקע.</span><span class="en">Where it reads from, how it sends, system status and linking a device. Under Privacy and AI you choose which chats Claude sees and what it may run in the background.</span></p></div>
+  </div>
+</div></section>
+
 <section class="dark" id="privacy"><div class="wrap">
   <h2 class="big"><span class="he">קוראת ושולחת. זה הכול.</span><span class="en">It reads and it sends. That is all.</span></h2>
-  <p class="sub"><span class="he">מזכיר נבנה סביב דבר אחד: שתוכל לסמוך עליו עם השיחות שלך.</span><span class="en">Mazkir is built around one idea: you can trust it with your chats.</span></p>
+  <p class="sub"><span class="he">נאדג׳ נבנה סביב דבר אחד: שתוכל לסמוך עליו עם השיחות שלך.</span><span class="en">Nudge is built around one idea: you can trust it with your chats.</span></p>
   <div class="never">
     <div>
       <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h18M12 9V6h6v3M9 9l1 15h10l1-15"/></svg>
@@ -334,15 +364,31 @@ footer p{max-width:46em}
   <p class="note"><span class="he">מכשיר מקושר משתמש בפרוטוקול לא רשמי של וואטסאפ ווב, ויש סיכון ש-WhatsApp תחסום מספר. כדאי להבין את זה לפני שמחברים.</span><span class="en">A linked device uses an unofficial WhatsApp Web protocol, so WhatsApp could block a number. Understand that risk before you connect.</span></p>
 </div></section>
 
-<section id="install" style="background:var(--white)"><div class="wrap">
+<section id="always" style="background:var(--white)"><div class="wrap"><div class="split">
+  <div class="sticky">
+    <h2><span class="he">רץ לבד, ולא נשבר</span><span class="en">Runs by itself, and keeps running</span></h2>
+    <p class="sub"><span class="he">מתקינים פעם אחת. אחרי זה אין מה לתחזק.</span><span class="en">Install once. After that, nothing to maintain.</span></p>
+  </div>
+  <ul class="plain">
+    <li><b><span class="he">עולה עם המחשב.</span><span class="en">Starts with your Mac.</span></b> <span class="he">שומר בודק פעם בדקה. אם השרת קרס או נתקע, הוא מופעל מחדש. שירות המכשיר המקושר חוזר תוך כ-10 שניות.</span><span class="en">A watchdog checks every minute. If the server crashes or hangs, it restarts. The linked device service is back within about 10 seconds.</span></li>
+    <li><b><span class="he">גיבוי יומי.</span><span class="en">Daily backup.</span></b> <span class="he">עותק של התיקיות, הפרויקטים, המשימות, ההערות והזיכרון נשמר ל-7 ימים. קובץ פגום משוחזר לבד.</span><span class="en">Folders, projects, tasks, notes and memory are copied for 7 days. A damaged file restores itself.</span></li>
+    <li><b><span class="he">שמירה בטוחה.</span><span class="en">Safe saving.</span></b> <span class="he">כל קובץ נכתב לקובץ זמני ורק אז מחליף את הישן, אז גם כיבוי פתאומי לא משאיר קובץ חצי כתוב.</span><span class="en">Every file is written to a temporary file first and then swapped in, so a sudden shutdown never leaves a half written file.</span></li>
+    <li><b><span class="he">חשבון אחד לכל נתונים.</span><span class="en">One account per data set.</span></b> <span class="he">אם מחברים חשבון וואטסאפ אחר, המערכת ננעלת עד אישור, והנתונים של החשבון הקודם נשמרים בצד ולא נמחקים.</span><span class="en">If you link a different WhatsApp account, Nudge locks until you confirm, and the previous account's data is set aside, not deleted.</span></li>
+    <li><b><span class="he">גישה מרחוק, אם תרצה.</span><span class="en">Remote access, if you want it.</span></b> <span class="he">דרך Cloudflare Tunnel עם Access, רק למייל שלך.</span><span class="en">Through a Cloudflare Tunnel with Access, for your email only.</span></li>
+    <li><b><span class="he">נבדק.</span><span class="en">Tested.</span></b> <span class="he">בדיקות עם שיחות סינתטיות ובדיקת עומס עם 400 טעינות במקביל. הרצה: python3 validate.py</span><span class="en">Tests with synthetic chats and a load test with 400 parallel page loads. Run it with python3 validate.py</span></li>
+    <li><b><span class="he">הסרה נקייה.</span><span class="en">Clean uninstall.</span></b> <span class="he">uninstall.sh מסיר את ההפעלה האוטומטית ושומר את הנתונים שלך. הדגל purge מוחק גם אותם.</span><span class="en">uninstall.sh removes autostart and keeps your data. The purge flag deletes that too.</span></li>
+  </ul>
+</div></div></section>
+
+<section id="install" style="background:var(--paper)"><div class="wrap">
   <h2><span class="he">התקנה</span><span class="en">Install</span></h2>
   <p class="sub"><span class="he">שלושה צעדים ב-Terminal. ההתקנה שואלת לפני כל הורדה אופציונלית.</span><span class="en">Three steps in Terminal. The installer asks before any optional download.</span></p>
   <ol class="steps">
     <li><div>
       <h3><span class="he">הורד לתיקייה קבועה</span><span class="en">Download to a permanent folder</span></h3>
-      <p><span class="he">לא לשולחן העבודה ולא להורדות, כי המערכת רצה משם גם אחרי הפעלה מחדש.</span><span class="en">Not the Desktop or Downloads, because Mazkir keeps running from there after restarts.</span></p>
-      <div class="code" data-code>git clone https://github.com/yontanbe/mazkir-crm.git ~/Applications/mazkir-crm
-cd ~/Applications/mazkir-crm<button class="copy" type="button"><span class="he">העתק</span><span class="en">Copy</span></button></div>
+      <p><span class="he">לא לשולחן העבודה ולא להורדות, כי המערכת רצה משם גם אחרי הפעלה מחדש.</span><span class="en">Not the Desktop or Downloads, because Nudge keeps running from there after restarts.</span></p>
+      <div class="code" data-code>git clone https://github.com/yontanbe/nudge-crm.git ~/Applications/nudge-crm
+cd ~/Applications/nudge-crm<button class="copy" type="button"><span class="he">העתק</span><span class="en">Copy</span></button></div>
     </div></li>
     <li><div>
       <h3><span class="he">הרץ את המתקין</span><span class="en">Run the installer</span></h3>
@@ -369,15 +415,15 @@ cd ~/Applications/mazkir-crm<button class="copy" type="button"><span class="he">
 
 <footer><div class="wrap">
   <p><span class="he">קוד פתוח ברישיון MIT. הפרויקט עצמאי ואינו קשור ל-WhatsApp או ל-Meta.</span><span class="en">Open source under the MIT license. An independent project, not affiliated with WhatsApp or Meta.</span></p>
-  <p><a href="https://github.com/yontanbe/mazkir-crm">github.com/yontanbe/mazkir-crm</a></p>
+  <p><a href="https://github.com/yontanbe/nudge-crm">github.com/yontanbe/nudge-crm</a></p>
 </div></footer>
 
 <script>
 (function(){
   var root=document.documentElement;
-  function set(l){root.lang=l;root.dir=l==='he'?'rtl':'ltr';try{localStorage.setItem('mazkir-lang',l)}catch(e){}}
+  function set(l){root.lang=l;root.dir=l==='he'?'rtl':'ltr';try{localStorage.setItem('nudge-lang',l)}catch(e){}}
   var q=new URLSearchParams(location.search).get('lang'),saved=null;
-  try{saved=localStorage.getItem('mazkir-lang')}catch(e){}
+  try{saved=localStorage.getItem('nudge-lang')}catch(e){}
   var start=q||saved||((navigator.language||'he').toLowerCase().indexOf('he')===0?'he':'en');
   set(start==='en'?'en':'he');
   document.getElementById('lang').addEventListener('click',function(){set(root.lang==='he'?'en':'he')});
