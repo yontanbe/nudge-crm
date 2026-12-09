@@ -42,7 +42,9 @@ The linked device mode uses an unofficial WhatsApp Web protocol (Baileys). Whats
 
 ## Install / התקנה
 
-Requirements: macOS, Python 3, and either WhatsApp Desktop or a linked device (Node.js 22.13+). Claude Code is recommended for summaries, drafts and reports.
+Requirements: macOS or Windows, Python 3, and either WhatsApp Desktop (macOS) or a linked device (Node.js 22.13+). Claude Code is recommended for summaries, drafts and reports.
+
+Windows (experimental, not yet tested on a real Windows machine): messages come through the linked device (QR), because WhatsApp Desktop for Windows has no database the CRM can read. Run `powershell -ExecutionPolicy Bypass -File .\install.ps1`. It registers Task Scheduler jobs and a desktop shortcut. Voice transcription needs ffmpeg and whisper-cli on PATH. Please open an issue with anything that breaks.
 
 ```bash
 git clone https://github.com/yontanbe/nudge-crm.git ~/Applications/nudge-crm

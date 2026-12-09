@@ -12,6 +12,8 @@ import json, os, sqlite3, threading, time, urllib.parse
 from pathlib import Path
 
 EPOCH = 978307200  # Apple reference date -> unix
+# Only macOS WhatsApp Desktop has a readable database. On Windows and Linux this path simply does not exist,
+# so the CRM falls back to the linked device (QR) automatically.
 DESKTOP_DB = Path(os.environ.get("CRM_WA_DB") or (Path.home() / "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"))
 NO_STORE = "אין עדיין נתונים מהמכשיר המקושר: חבר מכשיר בעמוד 'חיבורים' (סריקת QR), וההודעות ייטענו מהטלפון."
 SOURCES = ("desktop", "linked")
