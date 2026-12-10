@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -437,7 +437,7 @@ cd ~/Applications/nudge-crm<button class="copy" type="button"><span class="he">×
   function set(l){root.lang=l;root.dir=l==='he'?'rtl':'ltr';try{localStorage.setItem('nudge-lang',l)}catch(e){}}
   var q=new URLSearchParams(location.search).get('lang'),saved=null;
   try{saved=localStorage.getItem('nudge-lang')}catch(e){}
-  var start=q||saved||((navigator.language||'he').toLowerCase().indexOf('he')===0?'he':'en');
+  var start=q||saved||'en';
   set(start==='en'?'en':'he');
   document.getElementById('lang').addEventListener('click',function(){set(root.lang==='he'?'en':'he')});
   document.querySelectorAll('[data-code]').forEach(function(box){
