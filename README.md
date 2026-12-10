@@ -11,6 +11,14 @@
 
 ---
 
+## Guides and website
+
+- Website and demo: https://yontanbe.github.io/nudge-crm/
+- Full guide in English: https://jonathanai.io/blog/nudge-crm-whatsapp-crm-open-source
+- מדריך מלא בעברית: https://theailazyleader.com/he/blog/nudge-crm-whatsapp-private-crm-guide-hebrew
+- More free tools: https://github.com/yontanbe/free-tools
+
+
 ## English
 
 Nudge turns your WhatsApp chats into follow ups, tasks, clients and projects. It reads and it sends. It never deletes, archives or leaves a chat or a group.
