@@ -2004,7 +2004,7 @@ def _refresh():
                        env={**os.environ, "CRM_DATA_DIR": str(DATA), "CRM_SOURCE": src})
     if r.returncode != 0:
         err = r.stderr.strip().splitlines()
-        raise RuntimeError(re.sub(r"^\w+(Error|Exception): ", "", err[-1] if err else "extract failed")[-400:])
+        raise RuntimeError(re.sub(r"^[\w.]+(Error|Exception): ", "", err[-1] if err else "extract failed")[-400:])
     return r.stdout.strip()
 
 

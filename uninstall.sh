@@ -9,6 +9,7 @@ for L in com.whatsapp-crm.autostart com.whatsapp-crm.bridge; do
   rm -f "$HOME/Library/LaunchAgents/$L.plist"
 done
 pkill -f "[Pp]ython.* $DIR/server.py" 2>/dev/null; pkill -f "[Pp]ython.* server.py" 2>/dev/null
+rm -f "$DIR/data/.start-in-terminal"
 echo "✓ auto-start removed"
 if [[ "${1:-}" == "--purge" ]]; then
   read -r -p "למחוק לצמיתות את נתוני ה-CRM (זיכרון, לקוחות, משימות, דוחות, חיבור המכשיר המקושר) בתיקייה $DIR/data? [y/N] " r

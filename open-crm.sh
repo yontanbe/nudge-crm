@@ -3,7 +3,7 @@
 # with a fresh one-time key (valid 2 minutes, usable once) that the server trades for a web session in an HttpOnly
 # cookie. The key is not the API token or the bridge token (see crm_auth.py). Silent mode: no browser.
 DIR="$(cd "$(dirname "$0")" && pwd)"
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH="$HOME/.local/bin:$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 cd "$DIR" || exit 1
 alive() { curl -s -o /dev/null --max-time 5 http://127.0.0.1:8765/; }
 if ! alive && ! { sleep 3; alive; }; then

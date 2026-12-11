@@ -61,7 +61,7 @@ cd ~/Applications/nudge-crm
 ./install.sh             # interactive, includes linked device and voice transcription
 ```
 
-When macOS asks about data from other apps, press Allow. Open the system from then on through `WhatsApp CRM.app`, which the installer creates in the folder. Opening the address directly shows a lock screen on purpose.
+When macOS asks about data from other apps, press Allow. If Refresh fails with `authorization denied` and no permission window appears (newer macOS versions), either link a device on the Connections page (no macOS permission needed; the installer offers a private copy of Node.js if you have none), or start it with `Start CRM in Terminal.command` after turning on Full Disk Access for Terminal. Open the system from then on through `WhatsApp CRM.app`, which the installer creates in the folder. Opening the address directly shows a lock screen on purpose.
 
 The interface is in Hebrew for now, right to left. You can read and write messages in any language. Full details: [HOW-TO-USE.txt](HOW-TO-USE.txt) and [OVERVIEW.txt](OVERVIEW.txt). To use it remotely, see [CLOUDFLARE.md](CLOUDFLARE.md).
 
