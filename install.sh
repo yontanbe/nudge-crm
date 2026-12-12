@@ -25,6 +25,11 @@ else warn "לא נמצאה אפליקציית וואטסאפ למחשב. אפש�
 if command -v claude >/dev/null || [[ -x "$HOME/.local/bin/claude" ]]; then echo "✓ נמצא Claude Code (לסיכומים, טיוטות ודוחות)"
 else warn "לא נמצא Claude Code CLI. בלעדיו ה-CRM עובד, אבל בלי סיכומים, טיוטות ודוחות AI. התקנה: https://claude.com/claude-code"; fi
 NODE="$(command -v node || true)"; [[ -z "$NODE" && -x "$HOME/.local/node/bin/node" ]] && NODE="$HOME/.local/node/bin/node"
+# No Node.js on this Mac: offer a private copy (official build, checksum verified, ~/.local/node, no sudo)
+if [[ -z "$NODE" ]] && ask "לא נמצא Node.js. להתקין עותק פרטי בשביל 'מכשיר מקושר' (~30MB מ-nodejs.org לתיקייה ~/.local/node, בלי sudo)?"; then
+  if bash "$DIR/get-node.sh"; then NODE="$HOME/.local/node/bin/node"; else warn "התקנת Node נכשלה — אפשר להתקין ידנית מ-https://nodejs.org ולהריץ שוב."; fi
+fi
+[[ -n "$NODE" ]] && export PATH="$(dirname "$NODE"):$PATH"   # npm runs through 'env node'
 NPM="$(dirname "${NODE:-/x}")/npm"
 # reading through the linked device keeps a local copy of messages with Node's built-in SQLite (Node 22.13+)
 NODE_SQLITE=0; [[ -n "$NODE" ]] && "$NODE" --no-warnings -e "require('node:sqlite')" 2>/dev/null && NODE_SQLITE=1
@@ -54,7 +59,14 @@ fi
 # 4. Launcher app (double-click to open the CRM)
 say "בונה את אפליקציית ההפעלה"
 osacompile -o "$DIR/WhatsApp CRM.app" "$DIR/launcher.applescript"
-chmod +x "$DIR/watchdog.sh" "$DIR/open-crm.sh" "$DIR/Stop CRM.command" "$DIR/uninstall.sh" "$DIR/tunnel.sh" 2>/dev/null || true
+# Optional: sign the launcher with your own Apple certificate, so macOS keeps one stable identity for its permissions.
+#   CRM_SIGN_ID="Developer ID Application: Your Name (TEAMID)" ./install.sh
+if [[ -n "${CRM_SIGN_ID:-}" ]]; then
+  plutil -replace CFBundleIdentifier -string "io.jonathanai.nudge-crm" "$DIR/WhatsApp CRM.app/Contents/Info.plist" \
+    && codesign --force --deep --options runtime --sign "$CRM_SIGN_ID" "$DIR/WhatsApp CRM.app" \
+    && echo "✓ האפליקציה נחתמה עם: $CRM_SIGN_ID" || warn "החתימה נכשלה — ממשיך עם האפליקציה הלא חתומה."
+fi
+chmod +x "$DIR/watchdog.sh" "$DIR/open-crm.sh" "$DIR/Stop CRM.command" "$DIR/Start CRM in Terminal.command" "$DIR/get-node.sh" "$DIR/uninstall.sh" "$DIR/tunnel.sh" 2>/dev/null || true
 
 # 5. Always on: watchdog every minute (+ start at login), and the linked-device service
 say "מגדיר הפעלה אוטומטית עם המחשב"
@@ -98,6 +110,8 @@ cat <<'MSG'
 
 חשוב בפעם הראשונה:
   • עם אפליקציית וואטסאפ למחשב: macOS ישאל אם לאפשר ל-"WhatsApp CRM" גישה לנתונים של אפליקציות אחרות — לחץ Allow.
+  • אם "רענן" נכשל עם authorization denied ואין חלון הרשאה (קורה ב-macOS חדש): חבר 'מכשיר מקושר' בעמוד "חיבורים",
+    או הפעל דרך "Start CRM in Terminal.command" אחרי שנתת ל-Terminal הרשאת Full Disk Access.
   • בלי אפליקציית המחשב: עמוד "חיבורים" › סרוק QR, וההודעות ייטענו מהטלפון למכשיר המקושר תוך כמה דקות.
   • בדף הבית תראה רשימת צעדים קצרה להתחלה. להפעלת סיכומים בחר את השיחות ואשר עיבוד ברקע בעמוד חיבורים › פרטיות ו-AI.
   • 'מכשיר מקושר' (אם התקנת): עמוד "חיבורים" › סרוק QR או קבל קוד לפי מספר טלפון.

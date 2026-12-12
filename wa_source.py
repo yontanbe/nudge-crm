@@ -17,6 +17,20 @@ EPOCH = 978307200  # Apple reference date -> unix
 DESKTOP_DB = Path(os.environ.get("CRM_WA_DB") or (Path.home() / "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"))
 NO_STORE = "אין עדיין נתונים מהמכשיר המקושר: חבר מכשיר בעמוד 'חיבורים' (סריקת QR), וההודעות ייטענו מהטלפון."
 SOURCES = ("desktop", "linked")
+# macOS (TCC) refused this process access to WhatsApp Desktop's folder. No prompt will come for it, so say what to do.
+DENIED = ("macOS חוסם את הגישה של Nudge CRM לנתוני WhatsApp Desktop (authorization denied), ולא יוצג חלון הרשאה. "
+          "שתי דרכים לפתור: (1) עמוד 'חיבורים' › מכשיר מקושר (סריקת QR) – עובד בלי הרשאות macOS. "
+          "(2) הפעל דרך הקובץ 'Start CRM in Terminal.command' ותן ל-Terminal הרשאת Full Disk Access "
+          "ב-System Settings › Privacy & Security.")
+
+
+class AccessDeniedError(RuntimeError):
+    """macOS privacy protection refused the read of WhatsApp Desktop's database."""
+
+
+def is_denied(e):
+    msg = str(e).lower()
+    return isinstance(e, PermissionError) or "authorization denied" in msg or "operation not permitted" in msg
 
 # The linked store, in WhatsApp Desktop's shape. TEMP views live only in this connection; nothing is written to the file.
 VIEWS = f"""
@@ -78,6 +92,35 @@ def desktop_present():
     return _present["v"]
 
 
+_readable = {"at": 0, "v": None, "t": None}
+
+
+def _probe():
+    try:
+        con = sqlite3.connect(f"file:{urllib.parse.quote(str(DESKTOP_DB))}?mode=ro", uri=True, timeout=3, check_same_thread=False)
+        try:
+            con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+        finally:
+            con.close()
+        return True
+    except Exception as e:
+        return False if is_denied(e) else None  # None: some other trouble (busy, missing) - not a privacy refusal
+
+
+def desktop_denied():
+    """True only when macOS clearly refuses the read (not while a permission prompt is still open). Cached 60 seconds."""
+    if time.time() - _readable["at"] < 60:
+        return _readable["v"] is False
+    if _readable["t"] is not None and _readable["t"].is_alive():
+        return False  # an earlier check is still waiting on macOS (a prompt is on screen)
+    box = {}
+    t = threading.Thread(target=lambda: box.setdefault("v", _probe()), daemon=True)
+    t.start()
+    t.join(3)
+    _readable.update(at=time.time(), v=box.get("v"), t=t)
+    return _readable["v"] is False
+
+
 def preference(data):
     env = os.environ.get("CRM_SOURCE", "")
     if env in SOURCES:
@@ -95,6 +138,9 @@ def active(data):
     if pref in SOURCES:
         return pref
     if desktop_present():
+        # macOS refuses the Desktop database and the linked device already holds messages: read from it instead of failing
+        if store_path(data).exists() and desktop_denied():
+            return "linked"
         return "desktop"
     return "linked"  # no WhatsApp Desktop: the linked device is the only source (until linked, reads say "link a device")
 
@@ -109,9 +155,15 @@ def connect(source, data):
         con = sqlite3.connect(f"file:{urllib.parse.quote(str(p))}?mode=rw", uri=True, timeout=5, check_same_thread=False)
         con.executescript(VIEWS)
         con.execute("PRAGMA query_only = 1")
+        con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
     else:
-        con = sqlite3.connect(f"file:{urllib.parse.quote(str(DESKTOP_DB))}?mode=ro", uri=True, timeout=5, check_same_thread=False)
-    con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+        try:
+            con = sqlite3.connect(f"file:{urllib.parse.quote(str(DESKTOP_DB))}?mode=ro", uri=True, timeout=5, check_same_thread=False)
+            con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+        except (sqlite3.Error, OSError) as e:
+            if is_denied(e):
+                raise AccessDeniedError(DENIED) from e
+            raise
     con.row_factory = sqlite3.Row
     return con
 
