@@ -23,6 +23,7 @@ BOOT_TTL_MAX = 900        # tunnel: time to open the printed link on another dev
 SESSION_TTL = 12 * 3600
 MAX_SESSIONS = 50
 _KEY = re.compile(r"[A-Za-z0-9_-]{32,128}")
+_BOOT_FILE = re.compile(r"[0-9a-f]{64}")  # a spent/unspent bootstrap key on disk (the SHA-256 of the key); temp files never match
 
 
 def _h(s):
@@ -48,22 +49,40 @@ def _write_private(p, text):
             pass
 
 
+def _publish_secret(p):
+    # Server and bridge may start together. Publish a complete secret only if we win the race.
+    with tempfile.NamedTemporaryFile(mode="w", dir=p.parent) as candidate:
+        candidate.write(secrets.token_urlsafe(32))
+        candidate.flush()
+        os.fsync(candidate.fileno())
+        try:
+            os.link(candidate.name, p)
+        except FileExistsError:
+            pass
+
+
 def _secret(p):
+    """The secret in file `p`, created (once, atomically) when missing.
+    A damaged file (empty after a power cut, hand-edited) is set aside as <name>.damaged and replaced instead of
+    stopping the CRM from starting: a new web secret only means open pages must be reloaded, a new bridge token is
+    picked up by the bridge on its next request (it re-reads the file every time)."""
     p = Path(p)
-    if not p.exists():
-        # Server and bridge may start together. Publish a complete secret only if we win the race.
-        with tempfile.NamedTemporaryFile(mode="w", dir=p.parent) as candidate:
-            candidate.write(secrets.token_urlsafe(32))
-            candidate.flush()
-            os.fsync(candidate.fileno())
-            try:
-                os.link(candidate.name, p)
-            except FileExistsError:
-                pass
-    value = p.read_text().strip()
-    if not _KEY.fullmatch(value):
-        raise RuntimeError(f"Invalid credential file: {p.name}")
-    return value
+    for _ in range(3):
+        if not p.exists():
+            _publish_secret(p)
+        try:
+            value = p.read_text().strip()
+        except FileNotFoundError:
+            continue  # removed between the checks: create it again
+        except (OSError, UnicodeDecodeError):
+            value = ""
+        if _KEY.fullmatch(value):
+            return value
+        try:
+            os.replace(p, p.with_name(p.name + ".damaged"))
+        except FileNotFoundError:
+            pass
+    raise RuntimeError(f"Invalid credential file: {p.name}")
 
 
 def _boot_dir(data):
@@ -104,13 +123,21 @@ class Auth:
         with self.lock:
             try:
                 exp = int(f.read_text().strip() or 0)
-            except (FileNotFoundError, ValueError):
+            except FileNotFoundError:
+                return False
+            except (ValueError, OSError):  # unreadable record: it can never be valid, so it is spent
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
                 return False
             try:
                 f.unlink()
             except FileNotFoundError:
                 return False  # another request spent it first
-            for old in d.iterdir():  # tidy up keys nobody used
+            for old in d.iterdir():  # tidy up keys nobody used (never the temp file of a key being minted right now)
+                if not _BOOT_FILE.fullmatch(old.name):
+                    continue
                 try:
                     if int(old.read_text().strip() or 0) < time.time():
                         old.unlink()
@@ -162,7 +189,10 @@ class Auth:
     def api_ok(self, sid, token):
         if not token or not self.session_ok(sid):
             return False
-        return hmac.compare_digest(str(token), self.api_token(sid))
+        try:
+            return hmac.compare_digest(str(token).encode("utf-8"), self.api_token(sid).encode())  # bytes: str with non-ASCII would raise
+        except Exception:
+            return False
 
 
 if __name__ == "__main__":

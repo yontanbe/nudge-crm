@@ -14,7 +14,7 @@ export const CHAT_ID_BASE = 10_000_000
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
-PRAGMA busy_timeout = 5000;
+PRAGMA journal_size_limit = 67108864;
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS chats (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -49,7 +49,13 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS messages_chat_ts ON messages(chat_id, ts);
 CREATE INDEX IF NOT EXISTS messages_ts ON messages(ts);
 CREATE INDEX IF NOT EXISTS messages_sender ON messages(sender);
+-- "deleted for everyone" that arrived before the original message (history sync can come after the delete):
+-- the original is stored as media='deleted' when it shows up. Bounded: see pruneTombstones().
+CREATE TABLE IF NOT EXISTS deleted_msgs (chat_id INTEGER NOT NULL, msg_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (chat_id, msg_id));
+CREATE INDEX IF NOT EXISTS deleted_msgs_at ON deleted_msgs(at);
 `
+const TOMBSTONE_DAYS = 90
+const TOMBSTONE_MAX = 50_000
 
 // ---------- JIDs ----------
 export function norm (jid) {
@@ -154,8 +160,9 @@ export function parseContent (msg) {
 }
 
 // ---------- store ----------
-export function openStore (file) {
+export function openStore (file, { busyTimeout = 5000 } = {}) {
   const db = new DatabaseSync(file)
+  db.exec(`PRAGMA busy_timeout = ${Math.max(0, Math.floor(Number(busyTimeout)) || 0)}`) // before anything that can hit a lock
   db.exec(SCHEMA)
   db.prepare(`INSERT INTO sqlite_sequence(name, seq) SELECT 'chats', ? WHERE NOT EXISTS
               (SELECT 1 FROM sqlite_sequence WHERE name = 'chats')`).run(CHAT_ID_BASE)
@@ -163,17 +170,39 @@ export function openStore (file) {
   const S = (k, sql) => (q[k] ??= db.prepare(sql))
   const now = () => Math.floor(Date.now() / 1000)
   let depth = 0
-  const tx = (fn) => { // re-entrant: nested calls join the outer transaction
-    if (depth++) { try { return fn() } finally { depth-- } }
-    db.exec('BEGIN')
-    try { const r = fn(); db.exec('COMMIT'); return r } catch (e) { db.exec('ROLLBACK'); throw e } finally { depth-- }
+  // re-entrant: nested calls join the outer transaction. `depth` only counts a transaction that really started
+  // (BEGIN IMMEDIATE takes the write lock up front, so a busy database fails here, not halfway through), and is always restored.
+  const tx = (fn) => {
+    if (depth) { depth++; try { return fn() } finally { depth-- } }
+    db.exec('BEGIN IMMEDIATE') // if this throws, nothing was started and depth stays 0
+    depth = 1
+    try {
+      const r = fn(); db.exec('COMMIT'); return r
+    } catch (e) {
+      try { db.exec('ROLLBACK') } catch {} // never mask the original error
+      resetCaches() // ids / lid pairs learned inside the rolled-back transaction no longer exist
+      throw e
+    } finally { depth = 0 }
   }
 
   // lid -> phone JID (WhatsApp hides some numbers behind @lid ids; the phone tells us the pairs it knows)
-  const lid2pn = new Map(S('maps', 'SELECT lid, pn FROM lid_map').all().map((r) => [r.lid, r.pn]))
-  const pn2lid = new Map([...lid2pn].map(([l, p]) => [p, l]))
+  const lid2pn = new Map(); const pn2lid = new Map()
+  const loadMaps = () => {
+    lid2pn.clear(); pn2lid.clear()
+    for (const r of S('maps', 'SELECT lid, pn FROM lid_map').all()) { lid2pn.set(r.lid, r.pn); pn2lid.set(r.pn, r.lid) }
+  }
+  loadMaps()
   const canon = (jid) => { const j = norm(jid); return j && isLid(j) ? (lid2pn.get(j) || j) : j }
   const chatCache = new Map()
+  function resetCaches () { chatCache.clear(); try { loadMaps() } catch {} }
+
+  // tombstones for deletes that arrived before the message: kept 90 days, at most TOMBSTONE_MAX rows
+  let tombstoneWrites = 0
+  function pruneTombstones () {
+    S('tsAge', 'DELETE FROM deleted_msgs WHERE at < ?').run(now() - TOMBSTONE_DAYS * 86400)
+    S('tsCap', `DELETE FROM deleted_msgs WHERE rowid IN (SELECT rowid FROM deleted_msgs ORDER BY at DESC, rowid DESC LIMIT -1 OFFSET ?)`).run(TOMBSTONE_MAX)
+  }
+  try { pruneTombstones() } catch {}
 
   function mergeChats (keep, other) { // two rows turned out to be the same chat (same person by @lid and by phone)
     S('mvMsg', 'UPDATE OR IGNORE messages SET chat_id = ? WHERE chat_id = ?').run(keep, other)
@@ -183,6 +212,8 @@ export function openStore (file) {
     S('mergeRow', `UPDATE chats SET name = COALESCE(name, (SELECT name FROM chats WHERE id = :o)),
                    unread = MAX(unread, (SELECT unread FROM chats WHERE id = :o)),
                    pinned = MAX(pinned, (SELECT pinned FROM chats WHERE id = :o)) WHERE id = :k`).run({ k: keep, o: other })
+    S('mvDel', 'UPDATE OR IGNORE deleted_msgs SET chat_id = ? WHERE chat_id = ?').run(keep, other) // tombstones follow the merge
+    S('dupDel', 'DELETE FROM deleted_msgs WHERE chat_id = ?').run(other)
     S('dropRow', 'DELETE FROM chats WHERE id = ?').run(other)
   }
 
@@ -267,7 +298,7 @@ export function openStore (file) {
     const cid = chatId(key.remoteJid, key.remoteJidAlt)
     if (!cid) return 0
     if (parsed.revoke) { markDeleted(cid, parsed.revoke); return 0 }
-    if (parsed.edit) { if (parsed.text) S('edit', 'UPDATE messages SET text = ? WHERE chat_id = ? AND msg_id = ?').run(parsed.text, cid, parsed.edit); return 0 }
+    if (parsed.edit) { if (parsed.text) editText(cid, parsed.edit, parsed.text); return 0 }
     const fromMe = key.fromMe ? 1 : 0
     const group = norm(key.remoteJid).endsWith('@g.us')
     const sender = !fromMe && group ? canon(key.participant || m.participant) : null
@@ -278,6 +309,9 @@ export function openStore (file) {
     }
     if (push) contact(sender || key.remoteJid, { notify: push })
     const ts = num(m.messageTimestamp) || now()
+    if (parsed.media !== 'deleted' && S('tsHas', 'SELECT 1 FROM deleted_msgs WHERE chat_id = ? AND msg_id = ?').get(cid, key.id)) {
+      parsed = { media: 'deleted', text: null, duration: null } // the delete arrived first: keep it deleted
+    }
     const r = S('msg', `INSERT INTO messages(chat_id, msg_id, from_me, sender, ts, media, text, duration, source)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(chat_id, msg_id) DO NOTHING`)
       .run(cid, key.id, fromMe, sender, ts, parsed.media, parsed.text, parsed.duration || null, source)
@@ -286,7 +320,14 @@ export function openStore (file) {
   }
 
   function markDeleted (cid, msgId) {
-    S('del', 'UPDATE messages SET media = \'deleted\', text = NULL, duration = NULL WHERE chat_id = ? AND msg_id = ?').run(cid, msgId)
+    const r = S('del', 'UPDATE messages SET media = \'deleted\', text = NULL, duration = NULL WHERE chat_id = ? AND msg_id = ?').run(cid, msgId)
+    if (r.changes) return
+    // the message is not here (yet): remember the delete, so a late history sync / upsert of the original stays deleted
+    S('tsAdd', 'INSERT INTO deleted_msgs(chat_id, msg_id, at) VALUES (?, ?, ?) ON CONFLICT(chat_id, msg_id) DO UPDATE SET at = excluded.at').run(cid, msgId, now())
+    if (++tombstoneWrites % 500 === 0) pruneTombstones()
+  }
+  function editText (cid, msgId, text) { // an edit never brings back the text of a deleted message
+    S('edit', 'UPDATE messages SET text = ? WHERE chat_id = ? AND msg_id = ? AND media IS NOT \'deleted\'').run(text, cid, msgId)
   }
 
   function chat (c, absoluteUnread) {
@@ -348,13 +389,14 @@ export function openStore (file) {
       tx(() => {
         for (const { key, update } of list || []) {
           if (!key?.id || !update) continue
-          const cid = chatId(key.remoteJid, key.remoteJidAlt, false)
+          const gone = update.message === null && num(update.messageStubType) === 1
+          const cid = chatId(key.remoteJid, key.remoteJidAlt, gone) // a delete may come before the chat is known: keep it
           if (!cid) continue
-          if (update.message === null && num(update.messageStubType) === 1) markDeleted(cid, key.id)
+          if (gone) markDeleted(cid, key.id)
           const edited = update.message?.editedMessage?.message
           if (edited) {
             const e = parseContent(edited)
-            if (e?.text) S('edit', 'UPDATE messages SET text = ? WHERE chat_id = ? AND msg_id = ?').run(e.text, cid, key.id)
+            if (e?.text) editText(cid, key.id, e.text)
           }
         }
       })

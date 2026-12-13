@@ -28,9 +28,25 @@ class AccessDeniedError(RuntimeError):
     """macOS privacy protection refused the read of WhatsApp Desktop's database."""
 
 
+def _unreadable():
+    """Is WhatsApp Desktop's file itself refused by the OS? (SQLite often reports that only as 'unable to open
+    database file'.) Only called after SQLite already failed, so it never waits on a permission prompt."""
+    try:
+        with open(DESKTOP_DB, "rb"):
+            return False
+    except PermissionError:
+        return True
+    except OSError as e:
+        return getattr(e, "errno", None) in (1, 13)  # EPERM, EACCES
+    except Exception:
+        return False
+
+
 def is_denied(e):
     msg = str(e).lower()
-    return isinstance(e, PermissionError) or "authorization denied" in msg or "operation not permitted" in msg
+    if isinstance(e, PermissionError) or "authorization denied" in msg or "operation not permitted" in msg or "permission denied" in msg:
+        return True
+    return "unable to open database file" in msg and DESKTOP_DB.exists() and _unreadable()
 
 # The linked store, in WhatsApp Desktop's shape. TEMP views live only in this connection; nothing is written to the file.
 VIEWS = f"""
@@ -107,18 +123,27 @@ def _probe():
         return False if is_denied(e) else None  # None: some other trouble (busy, missing) - not a privacy refusal
 
 
+_probe_lock = threading.Lock()
+
+
 def desktop_denied():
-    """True only when macOS clearly refuses the read (not while a permission prompt is still open). Cached 60 seconds."""
+    """True only when macOS clearly refuses the read (not while a permission prompt is still open). Cached 60 seconds.
+    The answer is sticky: once refused it stays refused until a probe really succeeds, so an inconclusive probe (busy
+    database, timeout) can never flip the CRM between Desktop and the linked device from one minute to the next."""
     if time.time() - _readable["at"] < 60:
         return _readable["v"] is False
-    if _readable["t"] is not None and _readable["t"].is_alive():
-        return False  # an earlier check is still waiting on macOS (a prompt is on screen)
-    box = {}
-    t = threading.Thread(target=lambda: box.setdefault("v", _probe()), daemon=True)
-    t.start()
-    t.join(3)
-    _readable.update(at=time.time(), v=box.get("v"), t=t)
-    return _readable["v"] is False
+    with _probe_lock:  # one probe at a time; concurrent callers wait for it and share the answer
+        if time.time() - _readable["at"] < 60:
+            return _readable["v"] is False
+        if _readable["t"] is not None and _readable["t"].is_alive():
+            return _readable["v"] is False  # an earlier check is still waiting on macOS (a prompt is on screen)
+        box = {}
+        t = threading.Thread(target=lambda: box.setdefault("v", _probe()), daemon=True)
+        t.start()
+        t.join(3)
+        result = box.get("v")
+        _readable.update(at=time.time(), v=_readable["v"] if result is None else result, t=t)
+        return _readable["v"] is False
 
 
 def preference(data):
@@ -132,14 +157,33 @@ def preference(data):
     return p if p in SOURCES else "auto"
 
 
+def linked_has_messages(data):
+    """Does the linked device's store hold messages? The bridge creates an empty store.db as soon as it starts, so the
+    file alone does not mean a device was linked. A file whose layout cannot be inspected counts as data (as before)."""
+    p = store_path(data)
+    if not p.exists():
+        return False
+    try:
+        con = connect("linked", data)
+    except Exception:
+        return True
+    try:
+        return bool(con.execute("SELECT EXISTS(SELECT 1 FROM ZWAMESSAGE)").fetchone()[0])
+    except Exception:
+        return True
+    finally:
+        con.close()
+
+
 def active(data):
     """'desktop' or 'linked'. Desktop stays primary whenever its database exists, unless the user chose otherwise."""
     pref = preference(data)
     if pref in SOURCES:
         return pref
     if desktop_present():
-        # macOS refuses the Desktop database and the linked device already holds messages: read from it instead of failing
-        if store_path(data).exists() and desktop_denied():
+        # macOS refuses the Desktop database and the linked device already holds messages: read from it instead of failing.
+        # (An empty linked store is no help: keep "desktop" so the error says how to grant access.)
+        if store_path(data).exists() and desktop_denied() and linked_has_messages(data):
             return "linked"
         return "desktop"
     return "linked"  # no WhatsApp Desktop: the linked device is the only source (until linked, reads say "link a device")
@@ -153,13 +197,21 @@ def connect(source, data):
         # mode=rw (never creates the file): a read-only open can't attach to the bridge's WAL journal once the bridge
         # has closed it. query_only below makes this connection refuse every write.
         con = sqlite3.connect(f"file:{urllib.parse.quote(str(p))}?mode=rw", uri=True, timeout=5, check_same_thread=False)
-        con.executescript(VIEWS)
-        con.execute("PRAGMA query_only = 1")
-        con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+        try:
+            con.executescript(VIEWS)
+            con.execute("PRAGMA query_only = 1")
+            con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+        except BaseException:
+            con.close()  # a half-built connection must not leak a file handle
+            raise
     else:
         try:
             con = sqlite3.connect(f"file:{urllib.parse.quote(str(DESKTOP_DB))}?mode=ro", uri=True, timeout=5, check_same_thread=False)
-            con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+            try:
+                con.execute("SELECT 1 FROM ZWACHATSESSION LIMIT 1").fetchone()
+            except BaseException:
+                con.close()
+                raise
         except (sqlite3.Error, OSError) as e:
             if is_denied(e):
                 raise AccessDeniedError(DENIED) from e

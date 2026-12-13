@@ -151,25 +151,59 @@ def read_source():
     return wa_source.active(DATA)
 
 
+DB_OPEN_TIMEOUT = 8   # seconds a caller waits for the open before giving up
+_DB_SLOTS = threading.BoundedSemaphore(6)  # at most this many opens in flight (each one is a thread)
+_DB_STUCK = {}  # source -> the open thread that outlived its caller (macOS permission prompt etc.)
+
+
 def db(source=None):
     """Open the active WhatsApp source read-only, in WhatsApp Desktop's table shape (see wa_source.py).
-    If macOS is holding the open behind a permission prompt, fail fast instead of hanging."""
+    If macOS is holding the open behind a permission prompt, fail fast instead of hanging - and never pile up
+    threads behind it: while one open is stuck, new calls fail at once; a late result is closed, not leaked."""
     source = source or read_source()
-    box = {}
+    blocked = RuntimeError(DB_BLOCKED if source == "desktop" else "מאגר המכשיר המקושר תפוס כרגע - נסה שוב בעוד רגע")
+    stuck = _DB_STUCK.get(source)
+    if stuck is not None:
+        if stuck.is_alive():
+            raise blocked
+        _DB_STUCK.pop(source, None)
+    if not _DB_SLOTS.acquire(timeout=DB_OPEN_TIMEOUT):
+        raise blocked
+    state, lock = {}, threading.Lock()
 
     def _open():
         try:
-            box["con"] = wa_source.connect(source, DATA)
-        except Exception as e:
-            box["err"] = e
+            try:
+                con = wa_source.connect(source, DATA)
+            except Exception as e:
+                with lock:
+                    state["err"] = e
+                return
+            with lock:
+                if not state.get("abandoned"):
+                    state["con"] = con
+                    return
+            try:
+                con.close()  # the caller already gave up: nobody else would ever close this one
+            except Exception:
+                pass
+        finally:
+            _DB_SLOTS.release()
     t = threading.Thread(target=_open, daemon=True)
-    t.start()
-    t.join(8)
-    if t.is_alive():
-        raise RuntimeError(DB_BLOCKED if source == "desktop" else "מאגר המכשיר המקושר תפוס כרגע - נסה שוב בעוד רגע")
-    if "err" in box:
-        raise box["err"]
-    return box["con"]
+    try:
+        t.start()
+    except Exception:
+        _DB_SLOTS.release()
+        raise
+    t.join(DB_OPEN_TIMEOUT)
+    with lock:
+        if "con" not in state and "err" not in state:
+            state["abandoned"] = True
+            _DB_STUCK[source] = t
+            raise blocked
+    if "err" in state:
+        raise state["err"]
+    return state["con"]
 
 
 def iso(t):
@@ -439,13 +473,23 @@ SYS = ("אתה עוזר אישי שעובד בתוך CRM לוואטסאפ של �
        "כתוב בעברית אלא אם השיחה מתנהלת בשפה אחרת - אז כתוב בשפת השיחה.")
 
 
+_CLAUDE_SLOTS = threading.BoundedSemaphore(4)  # parallel `claude` processes (each request / background job is its own thread)
+
+
 def ask_claude(prompt, timeout=150):
     require_ai()  # nothing reaches Claude unless the user turned AI on (and the linked account is the right one)
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_")}
     env["PATH"] = env.get("PATH", "") + os.pathsep + plat.extra_path()
-    r = subprocess.run([CLAUDE, "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
-                        "--no-session-persistence", "--setting-sources", "", "--system-prompt", SYS],
-                       input=prompt, capture_output=True, text=True, timeout=timeout, cwd=SANDBOX, env=env)
+    if not _CLAUDE_SLOTS.acquire(timeout=60):
+        raise RuntimeError("Claude עסוק כרגע בכמה בקשות - נסה שוב בעוד רגע")
+    try:
+        r = subprocess.run([CLAUDE, "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
+                            "--no-session-persistence", "--setting-sources", "", "--system-prompt", SYS],
+                           input=prompt, capture_output=True, text=True, timeout=timeout, cwd=SANDBOX, env=env)
+    except subprocess.TimeoutExpired:  # subprocess.run already killed the child
+        raise RuntimeError(f"Claude לא ענה תוך {int(timeout)} שניות - נסה שוב")
+    finally:
+        _CLAUDE_SLOTS.release()
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout or "claude failed").strip()[:400])
     return r.stdout.strip()
@@ -1409,8 +1453,11 @@ def auto_refresh():
         STATUS["nextRefresh"] = datetime.fromtimestamp(time.time() + REFRESH_EVERY).isoformat(timespec="seconds")
         # sleep until the next 10-minute refresh, but refresh early (max once a minute) when the linked device saw new messages
         def mark():  # a new live message, or new data saved by the linked device (history sync, offline messages)
-            b = bridge("/status", timeout=3)
-            return b.get("lastMessageAt"), (b.get("store") or {}).get("lastWriteAt") if read_source() == "linked" else None
+            try:
+                b = bridge("/status", timeout=3)
+                return b.get("lastMessageAt"), (b.get("store") or {}).get("lastWriteAt") if read_source() == "linked" else None
+            except Exception:
+                return None, None  # must never end this loop's thread: the 10-minute refresh would stop for good
         end, seen = time.time() + REFRESH_EVERY, mark()
         while time.time() < end:
             time.sleep(60)
@@ -1448,6 +1495,7 @@ def harvest_tasks():
         recent_close = (datetime.now() - timedelta(minutes=30)).isoformat()  # an auto-close this recent may just be a rewording
         now = datetime.now().isoformat(timespec="seconds")
         added = 0
+        changed = False  # any mutation of tasks.json (new task, reopened, project task completed) must be saved
 
         def add(key, **kw):
             nonlocal added
@@ -1499,13 +1547,15 @@ def harvest_tasks():
                 if key in have:  # keep project task state in sync
                     if pt.get("done") and have[key]["status"] == "open":
                         have[key].update(status="done", closedAt=now)
+                        changed = True
                     continue
                 add(key, text=pt["t"], source="project", pid=p["pid"], projName=p.get("name"),
                     priority="גבוה" if str(p.get("due") or "") and str(p["due"]) < datetime.now().date().isoformat() else "בינוני",
                     due=str(p.get("due") or ""))
-                if pt.get("done"):
+                if pt.get("done") and key in have:
                     have[key].update(status="done", closedAt=now)
-        if added:
+                    changed = True
+        if added or changed:
             jsave(TASKS_F, t)
         return t
 
@@ -1989,23 +2039,69 @@ class Server(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
-_REFRESH = threading.Lock()
+EXTRACT_TIMEOUT = 120   # seconds one extract.py run may take before it is killed
+REFRESH_REUSE_SECS = 5  # a refresh that finished this recently is reused instead of starting another
+_RF_LOCK = threading.Lock()  # guards the two fields below only; never held while extract.py runs
+_RF_RUN = None               # the run in flight: {"done": Event, "out": str|None, "err": Exception|None}
+_RF_LAST = {"at": 0.0, "out": None}
 
 
-def refresh():
-    with _REFRESH:
-        return _refresh()
+def refresh(force=False):
+    """Read WhatsApp into the CRM. Coalesced: while a run is in flight every caller (button, tabs, auto-poll) waits for
+    that same run's result, and a run that just finished is reused - so clicks never queue up extract.py processes."""
+    global _RF_RUN
+    with _RF_LOCK:
+        run = _RF_RUN
+        if run is None:
+            if not force and _RF_LAST["at"] and time.monotonic() - _RF_LAST["at"] < REFRESH_REUSE_SECS:
+                return _RF_LAST["out"]
+            run = _RF_RUN = {"done": threading.Event(), "out": None, "err": None}
+            leader = True
+        else:
+            leader = False
+    if not leader:
+        if not run["done"].wait(EXTRACT_TIMEOUT + 30):
+            raise RuntimeError("הקריאה מוואטסאפ עדיין רצה - נסה שוב בעוד רגע")
+        if run["err"] is not None:
+            raise run["err"]
+        return run["out"]
+    set_refresh_stage("extract", label="מוואטסאפ")
+    try:
+        run["out"] = _refresh()
+        return run["out"]
+    except BaseException as e:
+        run["err"] = e if isinstance(e, Exception) else RuntimeError(str(e) or type(e).__name__)
+        raise
+    finally:
+        with _RF_LOCK:
+            _RF_RUN = None
+            _RF_LAST.update(at=time.monotonic() if run["err"] is None else 0.0, out=run["out"])  # only successes are reused
+        if STATUS.get("refreshStage") == "extract":
+            set_refresh_stage(None)
+        run["done"].set()
 
 
 def _refresh():
     src = read_source()
     STATUS["source"] = src
-    r = subprocess.run([sys.executable, str(HERE / "extract.py")], capture_output=True, text=True, timeout=120,
-                       env={**os.environ, "CRM_DATA_DIR": str(DATA), "CRM_SOURCE": src})
-    if r.returncode != 0:
-        err = r.stderr.strip().splitlines()
+    p = subprocess.Popen([sys.executable, str(HERE / "extract.py")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         env={**os.environ, "CRM_DATA_DIR": str(DATA), "CRM_SOURCE": src})
+    try:
+        stdout, stderr = p.communicate(timeout=EXTRACT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        p.kill()  # never leave the child running behind a timed-out request
+        try:
+            p.communicate(timeout=5)
+        except Exception:
+            pass
+        raise RuntimeError("הקריאה מוואטסאפ לקחה יותר מדי זמן ובוטלה - נסה שוב")
+    except BaseException:
+        p.kill()
+        raise
+    if p.returncode != 0:
+        err = stderr.strip().splitlines()
         raise RuntimeError(re.sub(r"^[\w.]+(Error|Exception): ", "", err[-1] if err else "extract failed")[-400:])
-    return r.stdout.strip()
+    return stdout.strip()
 
 
 _AFTER = threading.Lock()
@@ -2129,7 +2225,7 @@ def after_refresh(limit=8, rolling=4):
 
 def refresh_now():
     try:
-        refresh()
+        refresh(force=True)  # the account may just have changed: never answer with a run that finished before
         STATUS.update(lastRefresh=datetime.now().isoformat(timespec="seconds"), error=None)
         after_refresh()
     except Exception as e:
@@ -2427,10 +2523,8 @@ class H(BaseHTTPRequestHandler):
                 threading.Thread(target=full_sync, daemon=True).start()
                 return self._send(200, {"ok": True})
             if path == "/api/refresh":
-                set_refresh_stage("extract", label="מוואטסאפ")
-                out = refresh()
+                out = refresh()  # coalesced; sets and always clears the "extract" stage itself
                 STATUS.update(lastRefresh=datetime.now().isoformat(timespec="seconds"), error=None)
-                set_refresh_stage(None)
 
                 if not ai_settings()["enabled"]:
                     return self._send(200, {"ok": True, "out": out, "ai": False})

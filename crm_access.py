@@ -3,6 +3,9 @@ import re
 from functools import lru_cache
 
 
+LEEWAY = 60  # seconds of clock difference tolerated (a Mac whose clock is a few seconds fast would otherwise fail "iat" / "nbf")
+
+
 @lru_cache(maxsize=2)
 def _keys(issuer):
     from jwt import PyJWKClient
@@ -20,7 +23,7 @@ def authorized(assertion, team, audience, email):
     try:
         public_key = _keys(issuer).get_signing_key_from_jwt(assertion).key
         claims = jwt.decode(assertion, public_key, algorithms=["RS256"], issuer=issuer, audience=audience,
-                            options={"require": ["exp", "iss", "aud", "email"]})
+                            leeway=LEEWAY, options={"require": ["exp", "iss", "aud", "email"]})
     except (jwt.PyJWTError, ValueError, TypeError):
         return False
     identity = claims.get("email")

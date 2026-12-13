@@ -65,7 +65,9 @@ When macOS asks about data from other apps, press Allow. If Refresh fails with `
 
 The interface is in Hebrew for now, right to left. You can read and write messages in any language. Full details: [HOW-TO-USE.txt](HOW-TO-USE.txt) and [OVERVIEW.txt](OVERVIEW.txt). To use it remotely, see [CLOUDFLARE.md](CLOUDFLARE.md).
 
-Tests: `python3 validate.py` (add `--ai` for AI checks).
+Tests: `python3 validate.py` (add `--ai` for AI checks), `python3 -m unittest discover -s tests`, `python3 stress_test.py`, and for the linked-device bridge `cd bridge && node --test "test/*.test.mjs"` (Node 22.13+; a fake WhatsApp socket, no account needed).
+
+Linking a phone without a QR scan: on the Connections page choose "link with a phone number", type the number with its country code and no leading 0, and enter the 8-character code in WhatsApp > Linked devices > Link a device > "Link with phone number instead". If the same WhatsApp account is opened by another linked-device client at the same time, the bridge stops reconnecting by itself (it shows "connected from another place") instead of fighting over the session.
 
 ---
 
