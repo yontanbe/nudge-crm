@@ -7,18 +7,19 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, Browsers, fetchLatestBaileysVersion } from '@whiskeysockets/baileys'
+import makeWASocket, { useMultiFileAuthState, Browsers, fetchLatestBaileysVersion } from '@whiskeysockets/baileys'
 import QRCode from 'qrcode'
 import P from 'pino'
 import { tokenOk, accountOf, accountKey, swapStore, eventLine, scrubEventLog } from './privacy.mjs'
+import { createConnection, HttpError } from './connection.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const DATA = path.join(HERE, '..', 'data')
+const DATA = process.env.CRM_DATA_DIR || path.join(HERE, '..', 'data') // CRM_DATA_DIR / CRM_BRIDGE_PORT / CRM_WA_WS_URL: for tests only
 const AUTH = path.join(DATA, 'linked', 'auth')
 const EVENTS = path.join(DATA, 'linked', 'events.jsonl')
 const STORE_FILE = path.join(DATA, 'linked', 'store.db')
 const LINK_INFO = path.join(AUTH, 'crm-link.json') // how this device was linked; removed with the link on logout
-const PORT = 8766
+const PORT = Number(process.env.CRM_BRIDGE_PORT) || 8766
 fs.mkdirSync(AUTH, { recursive: true, mode: 0o700 })
 const TOKEN = () => { try { return fs.readFileSync(path.join(DATA, '.bridge-token'), 'utf8').trim() } catch { return null } }
 try { scrubEventLog(EVENTS) } catch {} // logs of older versions held message text: keep only the diagnostics
@@ -26,8 +27,6 @@ const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } 
 
 const state = { status: 'starting', qr: null, pairCode: null, me: null, since: null, lastMessageAt: null, received: 0, sent: 0, error: null, version: null,
   store: { ok: false, error: null, lastWriteAt: null, fullHistory: null, account: 'unverified', dropped: 0 } }
-let sock = null
-let retry = 0
 // Not linked yet: WhatsApp gives a QR that expires every ~3 minutes. Keep making new ones only while someone is
 // looking at the Connections page (or for 10 minutes after start); otherwise rest until the page is opened.
 let lastViewAt = Date.now()
@@ -89,34 +88,63 @@ function logEvent (obj) { // diagnostics only: eventLine() drops message text, c
   } catch {}
 }
 
-function reconnect () {
-  connect().catch((e) => { Object.assign(state, { status: 'reconnecting', error: String(e?.message || e).slice(0, 200) }); setTimeout(reconnect, 15000) })
+// A crash that is not understood should not leave a half-working bridge behind: log it, and exit when it repeats so
+// the supervisor (launchd KeepAlive / the Windows task) starts a clean one. A single stray error only shows in /status.
+const crashes = []
+function noteCrash (kind, e) {
+  state.error = `${kind}: ${String(e?.message || e).slice(0, 200)}`
+  logEvent({ type: kind, msg: String(e?.message || e).slice(0, 200) })
+  const t = Date.now(); crashes.push(t)
+  while (crashes.length && t - crashes[0] > 60e3) crashes.shift()
+  if (crashes.length >= 5) { console.error('too many unhandled errors, exiting for a clean restart'); process.exit(1) }
 }
-process.on('unhandledRejection', (e) => { state.error = 'unhandled: ' + String(e?.message || e).slice(0, 200) })
-process.on('uncaughtException', (e) => { state.error = 'uncaught: ' + String(e?.message || e).slice(0, 200) })
+process.on('unhandledRejection', (e) => noteCrash('unhandled', e))
+process.on('uncaughtException', (e) => noteCrash('uncaught', e))
 
-async function connect () {
-  const { state: auth, saveCreds } = await useMultiFileAuthState(AUTH)
-  // WhatsApp refuses to link clients that report an outdated web version - always use the current one
-  let version
-  try { const v = await fetchLatestBaileysVersion(); version = v.version; state.version = v.version?.join('.') } catch {}
+// WhatsApp refuses to link clients that report an outdated web version - always use the current one. The lookup is
+// bounded by the connection manager (offline / blocked network): then Baileys' bundled version is used.
+const conn = createConnection({
+  state,
+  log: logEvent,
+  lastViewAt: () => lastViewAt,
+  config: { idleAfter: IDLE_AFTER },
+  fetchVersion: process.env.CRM_WA_WS_URL ? undefined : fetchLatestBaileysVersion,
+  loadAuth: async () => { const { state: auth, saveCreds } = await useMultiFileAuthState(AUTH); return { auth, saveCreds } },
+  quarantineAuth: () => { fs.renameSync(AUTH, `${AUTH}.corrupt-${Date.now()}`); fs.mkdirSync(AUTH, { recursive: true, mode: 0o700 }) },
+  wipeAuth: () => { fs.rmSync(AUTH, { recursive: true, force: true }); fs.mkdirSync(AUTH, { recursive: true, mode: 0o700 }) },
+  qrToDataUrl: (qr) => QRCode.toDataURL(qr, { margin: 1, width: 300 }),
   // A device that is already linked keeps the identity it was linked with; a new link decides now.
-  const link = auth.creds.registered ? (readJson(LINK_INFO) || { fullHistory: false }) : { fullHistory: wantFullHistory() }
-  if (!auth.creds.registered) try { fs.writeFileSync(LINK_INFO, JSON.stringify(link), { mode: 0o600 }) } catch {}
-  state.store.fullHistory = link.fullHistory
-  sock = makeWASocket({
-    auth,
-    ...(version ? { version } : {}),
-    logger: P({ level: 'silent' }),
-    // A desktop client + syncFullHistory asks the phone for the full message history; otherwise recent only.
-    // (WhatsApp refuses web clients that claim to be the Mac desktop app with full sync - Windows desktop is accepted.)
-    browser: link.fullHistory ? Browsers.windows('Desktop') : Browsers.macOS('Chrome'),
-    markOnlineOnConnect: false, // keep phone notifications working
-    syncFullHistory: link.fullHistory,
-    ...(link.fullHistory ? { shouldSyncHistoryMessage: () => true } : {})
-  })
-  // SAFETY: this CRM only sends text messages. Every API that can delete, clear, archive, leave or change
-  // chats, groups, contacts or messages is disabled here, so nothing in the CRM can ever do that.
+  linkInfo: (linked) => {
+    const link = linked ? (readJson(LINK_INFO) || { fullHistory: false }) : { fullHistory: wantFullHistory() }
+    if (!linked) try { fs.writeFileSync(LINK_INFO, JSON.stringify(link), { mode: 0o600 }) } catch {}
+    state.store.fullHistory = link.fullHistory
+    return link
+  },
+  makeSocket: ({ auth, version, link }) => {
+    const sock = makeWASocket({
+      auth,
+      ...(version ? { version } : {}),
+      logger: P({ level: 'silent' }),
+      // A desktop client + syncFullHistory asks the phone for the full message history; otherwise recent only.
+      // (WhatsApp refuses web clients that claim to be the Mac desktop app with full sync - Windows desktop is accepted.)
+      browser: link.fullHistory ? Browsers.windows('Desktop') : Browsers.macOS('Chrome'),
+      markOnlineOnConnect: false, // keep phone notifications working
+      syncFullHistory: link.fullHistory,
+      ...(process.env.CRM_WA_WS_URL ? { waWebSocketUrl: process.env.CRM_WA_WS_URL } : {}),
+      connectTimeoutMs: 30000, keepAliveIntervalMs: 25000, defaultQueryTimeoutMs: 60000,
+      ...(link.fullHistory ? { shouldSyncHistoryMessage: () => true } : {})
+    })
+    lockDown(sock)
+    return sock
+  },
+  onSocket: (sock, { link }) => wireStore(sock, link),
+  onOpen: (sock) => onOpen(sock),
+  onClose: () => { storeAccount = null; state.store.account = 'unverified' } // re-checked on the next connect
+})
+
+// SAFETY: this CRM only sends text messages. Every API that can delete, clear, archive, leave or change
+// chats, groups, contacts or messages is disabled here, so nothing in the CRM can ever do that.
+function lockDown (sock) {
   const BLOCKED = ['chatModify', 'groupLeave', 'groupParticipantsUpdate', 'groupUpdateSubject', 'groupUpdateDescription',
     'groupSettingUpdate', 'groupRevokeInvite', 'groupCreate', 'groupToggleEphemeral', 'groupMemberAddMode', 'groupJoinApprovalMode',
     'updateBlockStatus', 'removeProfilePicture', 'updateProfilePicture', 'updateProfileName', 'updateProfileStatus',
@@ -130,58 +158,26 @@ async function connect () {
     if (!content || typeof content.text !== 'string' || Object.keys(content).some((k) => k !== 'text')) throw new Error('blocked: only plain text can be sent')
     return rawSend(jid, { text: content.text }, opts)
   }
-  sock.ev.on('creds.update', saveCreds)
-  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (connection || lastDisconnect) {
-      logEvent({ type: 'conn', connection, code: lastDisconnect?.error?.output?.statusCode, msg: String(lastDisconnect?.error?.message || '').slice(0, 200) })
-    }
-    if (qr) {
-      state.status = 'qr'
-      state.error = null
-      try { state.qr = await QRCode.toDataURL(qr, { margin: 1, width: 300 }) } catch (e) { state.error = 'QR: ' + e.message }
-    }
-    if (connection === 'open') {
-      retry = 0
-      Object.assign(state, { status: 'open', qr: null, error: null, since: new Date().toISOString(), me: sock.user ? { id: sock.user.id, name: sock.user.name } : null })
-      logEvent({ type: 'open' })
-      try { verifyStoreAccount(sock.user?.id) } catch (e) { storeAccount = null; state.store.error = 'account: ' + String(e?.message || e).slice(0, 160) }
-      save('meta', (s) => {
-        s.setMeta('me', state.me)
-        s.setMeta('fullHistory', !!link.fullHistory)
-        if (!s.getMeta('linkedAt')) s.setMeta('linkedAt', new Date().toISOString())
-      })
-      // group names and members (read-only query), at most every 6 hours
-      const current = sock
-      if (store && Date.now() - lastGroupFetch > 6 * 3600e3) {
-        setTimeout(async () => {
-          if (sock !== current || state.status !== 'open') return
-          try { const g = await sock.groupFetchAllParticipating(); lastGroupFetch = Date.now(); save('groups', (s) => s.groups(Object.values(g || {}))) } catch {}
-        }, 8000)
-      }
-    }
-    if (connection === 'close') {
-      storeAccount = null // re-checked on the next connect
-      state.store.account = 'unverified'
-      const code = lastDisconnect?.error?.output?.statusCode
-      if (code === DisconnectReason.loggedOut) {
-        Object.assign(state, { status: 'loggedOut', qr: null, me: null, error: 'החיבור נותק מהטלפון. צריך לסרוק QR מחדש.' })
-        fs.rmSync(AUTH, { recursive: true, force: true }); fs.mkdirSync(AUTH, { recursive: true, mode: 0o700 })
-        logEvent({ type: 'loggedOut' })
-        setTimeout(reconnect, 2000) // show a fresh QR
-      } else {
-        const msg = String(lastDisconnect?.error?.message || code || 'closed')
-        if (/QR refs attempts ended/i.test(msg) && !auth.creds.registered && Date.now() - lastViewAt > IDLE_AFTER) {
-          Object.assign(state, { status: 'idle', qr: null, pairCode: null, error: null })
-          logEvent({ type: 'idle' })
-          return // no one is scanning: stop asking WhatsApp for codes until the Connections page is opened
-        }
-        Object.assign(state, { status: 'reconnecting', qr: null, error: msg.slice(0, 200) })
-        // an unscanned QR simply expired: show a fresh one right away; real errors back off
-        const wait = /QR refs attempts ended/i.test(msg) || code === DisconnectReason.restartRequired ? 1500 : Math.min(60000, 2000 * 2 ** retry++)
-        setTimeout(reconnect, wait)
-      }
-    }
+}
+
+function onOpen (sock) {
+  const link = { fullHistory: state.store.fullHistory }
+  try { verifyStoreAccount(sock.user?.id) } catch (e) { storeAccount = null; state.store.error = 'account: ' + String(e?.message || e).slice(0, 160) }
+  save('meta', (s) => {
+    s.setMeta('me', state.me)
+    s.setMeta('fullHistory', !!link.fullHistory)
+    if (!s.getMeta('linkedAt')) s.setMeta('linkedAt', new Date().toISOString())
   })
+  // group names and members (read-only query), at most every 6 hours
+  if (store && Date.now() - lastGroupFetch > 6 * 3600e3) {
+    setTimeout(async () => {
+      if (conn.getSock() !== sock || state.status !== 'open') return
+      try { const g = await sock.groupFetchAllParticipating(); lastGroupFetch = Date.now(); save('groups', (s) => s.groups(Object.values(g || {}))) } catch {}
+    }, 8000)
+  }
+}
+
+function wireStore (sock) {
   sock.ev.on('messages.upsert', ({ messages, type }) => {
     save('messages', (s) => s.messages(messages, type)) // live ('notify') and offline / sent-by-me ('append')
     if (type !== 'notify') return
@@ -219,10 +215,12 @@ function body (req) {
     let b = ''
     req.on('data', (c) => { b += c; if (b.length > 1e6) req.destroy() })
     req.on('end', () => { try { resolve(JSON.parse(b || '{}')) } catch { resolve({}) } })
+    req.on('close', () => resolve({})) // oversized / aborted body: never leave the request hanging
+    req.on('error', () => resolve({}))
   })
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)) }
   const host = (req.headers.host || '').split(':')[0]
   if (!['127.0.0.1', 'localhost'].includes(host)) return send(403, { error: 'forbidden' })
@@ -233,13 +231,14 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/status') {
       if (url.searchParams.get('view') === '1') {
         lastViewAt = Date.now()
-        if (state.status === 'idle') { state.status = 'starting'; reconnect() } // the user opened Connections: make a fresh QR
+        conn.view() // the user opened Connections: wake an idle bridge (fresh QR), give a replaced one another try
       }
       return send(200, state)
     }
     if (req.method === 'POST' && req.url === '/send') {
       const { jid, text, account } = await body(req)
       if (state.status !== 'open') return send(409, { error: 'המכשיר המקושר לא מחובר' })
+      const sock = conn.getSock()
       const activeAccount = accountOf(sock?.user?.id)
       if (!activeAccount || accountKey(activeAccount) !== account) return send(409, { error: 'חשבון השליחה השתנה' })
       // @lid: people whose number WhatsApp keeps private (known only from the linked device)
@@ -251,22 +250,18 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && req.url === '/pair') {
       const { phone } = await body(req)
-      const digits = String(phone || '').replace(/\D/g, '')
-      if (digits.length < 9) return send(400, { error: 'מספר טלפון לא תקין' })
-      if (!sock || sock.authState.creds.registered) return send(409, { error: 'כבר מחובר או שהשירות לא מוכן' })
-      const code = await sock.requestPairingCode(digits)
-      state.pairCode = code
-      logEvent({ type: 'pairCode' })
-      return send(200, { code })
+      return send(200, { code: await conn.requestPairing(phone) }) // waits for the socket to be ready; HttpError -> 4xx/5xx
     }
     if (req.method === 'POST' && req.url === '/logout') {
-      try { await sock?.logout() } catch {}
+      await conn.logout() // also forgets the link locally when the socket was too far gone to log out properly
       return send(200, { ok: true })
     }
     send(404, { error: 'not found' })
   } catch (e) {
-    send(500, { error: String(e?.message || e).slice(0, 300) })
+    send(e instanceof HttpError ? e.status : 500, { error: String(e?.message || e).slice(0, 300) })
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`bridge listening on 127.0.0.1:${PORT}`))
-
-reconnect()
+})
+// Port taken = another bridge is running with the same WhatsApp link. A second one would connect too and the two
+// would keep replacing each other (440): so do not connect at all, and exit (the supervisor retries later).
+server.on('error', (e) => { console.error('bridge cannot listen on ' + PORT + ': ' + e.message); process.exit(1) })
+server.listen(PORT, '127.0.0.1', () => { console.log(`bridge listening on 127.0.0.1:${PORT}`); conn.start() })

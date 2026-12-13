@@ -1308,8 +1308,10 @@ function hbars(el, rows, stacked, money2){
 
 /* ================= CONNECTIONS ================= */
 let CONN=null, CONN_T=null;
-async function loadConnections(){ try{ CONN=await api("/api/connections"); }catch(e){ toast("שגיאה: "+e.message); return; } _renderConn();
-  clearTimeout(CONN_T); if(PAGE==="connections") CONN_T=setTimeout(loadConnections, CONN?.linked?.status==="open"?15000:3000); }
+async function loadConnections(){ clearTimeout(CONN_T); let ok=true;
+  try{ CONN=await api("/api/connections"); }catch(e){ ok=false; if(!CONN) toast("שגיאה: "+e.message); } // a failed poll must not stop the polling (the QR page would freeze)
+  if(ok) _renderConn();
+  if(PAGE==="connections") CONN_T=setTimeout(loadConnections, !ok?5000:CONN?.linked?.status==="open"?15000:3000); }
 const _renderConn = () => { const a=document.activeElement; if(a && (a.id==="pair-phone"||a.id==="read-from"||a.id==="ai-q")) return; renderConnections(); };
 /* ---- privacy: account lock + AI opt-in (scope and context are the user's choice) ---- */
 let AI_Q="";
@@ -1395,7 +1397,7 @@ function sourceCard(c, pill){
 function renderConnections(){
   const c=CONN, L=c.linked||{}, D=c.desktop||{}, CV=c.source?.linked||{}, linkedSrc=c.source?.active==="linked";
   const pill=(ok,txt)=>`<span class="pill ${ok?"ok":"bad"}"><i></i>${txt}</span>`;
-  const lst={open:pill(true,"מחובר"),qr:pill(false,"מחכה לסריקה"),reconnecting:pill(false,"מתחבר מחדש…"),loggedOut:pill(false,"נותק"),starting:pill(false,"מתחיל…"),idle:pill(false,"לא מקושר"),offline:pill(false,"השירות כבוי"),error:pill(false,"שגיאה")}[L.status]||pill(false,L.status||"לא ידוע");
+  const lst={open:pill(true,"מחובר"),qr:pill(false,"מחכה לסריקה"),reconnecting:pill(false,"מתחבר מחדש…"),loggedOut:pill(false,"נותק"),replaced:pill(false,"חובר ממקום אחר"),starting:pill(false,"מתחיל…"),idle:pill(false,"לא מקושר"),offline:pill(false,"השירות כבוי"),error:pill(false,"שגיאה")}[L.status]||pill(false,L.status||"לא ידוע");
   const radio=v=>`<label class="via ${c.sendVia===v?"on":""}"><input type="radio" name="via" value="${v}" ${c.sendVia===v?"checked":""}> שלח הודעות דרך כאן</label>`;
   $("#connections").innerHTML=`<div class="c-top"><div class="c-head">${icb("plug","big",28)}<div><h1>חיבורים לוואטסאפ</h1><div class="muted">שלוש דרכים לעבוד מול וואטסאפ. ההודעות נקראות ${linkedSrc?"מהמכשיר המקושר":"מאפליקציית המחשב"}, ואת השליחה בוחרים כאן.</div></div></div></div>
     <div class="c-pad">
@@ -1419,8 +1421,10 @@ function renderConnections(){
           ${L.status==="qr"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(L.qr||"")?`<div class="qr"><img src="${esc(L.qr)}" alt="QR לסריקה"><ol><li>בטלפון: וואטסאפ › <b>הגדרות</b></li><li><b>מכשירים מקושרים</b> › <b>קישור מכשיר</b></li><li>סרוק את הקוד</li></ol></div>
             <div class="pairbox"><div class="g-sub">הסריקה לא עובדת? אפשר לקשר עם מספר טלפון במקום:</div>
               ${L.pairCode?`<div class="paircode" dir="ltr">${esc(L.pairCode.slice(0,4))}-${esc(L.pairCode.slice(4))}</div><ol><li>וואטסאפ › הגדרות › <b>מכשירים מקושרים</b> › <b>קישור מכשיר</b></li><li>למטה: <b>"קישור עם מספר טלפון במקום"</b></li><li>הקלד את הקוד שלמעלה</li></ol>`
-                :`<div class="row"><input id="pair-phone" dir="ltr" placeholder="+972 5X XXX XXXX" class="inl" style="flex:1"><button class="btn sm primary" id="pair-go">קבל קוד</button></div>`}</div>`
-            :L.status==="reconnecting"||L.status==="starting"||L.status==="idle"?`<div class="muted"><span class="spin"></span> מכין קוד חדש…</div>`:""}
+                :`<div class="row"><input id="pair-phone" dir="ltr" placeholder="+972 5X XXX XXXX" class="inl" style="flex:1"><button class="btn sm primary" id="pair-go">קבל קוד</button></div><div class="g-sub">עם קידומת מדינה, בלי 0 בהתחלה</div>`}
+              ${L.pairCode?`<div class="g-sub">הקוד תקף כמה דקות. אם פג, יופיע שוב שדה המספר.</div>`:""}</div>`
+            :L.status==="reconnecting"||L.status==="starting"||L.status==="idle"||L.status==="loggedOut"?`<div class="muted"><span class="spin"></span> ${L.me&&L.status==="reconnecting"?"מתחבר מחדש…":"מכין קוד חדש…"}</div>`
+            :L.status==="replaced"?`<div class="muted">⚠️ אותו מכשיר מקושר חובר ממקום אחר. הגשר לא נלחם על החיבור – הוא ינסה שוב לבד בעוד כמה דקות, או כשתפתח את העמוד הזה.</div>`:""}
           <ul class="conn-l">${L.status==="open"?`<li>✅ מחובר${L.me?` כ-${esc(L.me.name||"")} <span dir="ltr">${esc((L.me.id||"").split(":")[0].split("@")[0])}</span>`:""} מאז ${L.since?ago(L.since):""}</li>
               <li>📤 שליחה אמיתית לכל אחד ולקבוצות, בלי Enter · ${L.sent||0} נשלחו</li><li>⚡ הודעות נכנסות בזמן אמת מעדכנות את ה-CRM · ${L.received||0} התקבלו${L.lastMessageAt?` · אחרונה ${ago(L.lastMessageAt)}`:""}</li>`
             :`<li>📤 שליחה אמיתית לכל אחד ולקבוצות, בלי Enter</li><li>⚡ עדכון בזמן אמת כשמגיעה הודעה</li>`}

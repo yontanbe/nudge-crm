@@ -15,7 +15,9 @@ fi
 pkill -f "[Pp]ython.* $DIR/server.py" 2>/dev/null || true
 CRM_ALLOWED_EMAIL="$1" CRM_TUNNEL_HOST="$2" nohup python3 "$DIR/server.py" >> crm.log 2>&1 &
 trap 'pkill -f "[Pp]ython.* $DIR/server.py"' EXIT
-sleep 2
+# wait until the server really answers (a slow start or a crash must not leave a link that leads nowhere)
+for i in {1..30}; do curl -s -o /dev/null --max-time 2 http://127.0.0.1:8765/ && break; sleep 1; done
+curl -s -o /dev/null --max-time 2 http://127.0.0.1:8765/ || { echo "The CRM server did not start - see crm.log" >&2; exit 1; }
 KEY="$(python3 "$DIR/crm_auth.py" mint --ttl 900)"
 echo "Sign in once: https://$2/?k=$KEY"
 echo "  (one-time link, valid 15 minutes - then bookmark https://$2/ ; run ./tunnel.sh again for a new link)"
